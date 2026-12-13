@@ -29,6 +29,7 @@ load_dotenv()
 
 from src import tools  # noqa: F401
 from src.core.agent import agent_loop
+from src.core.avarie import RaspunsAvarie
 from src.core.database import db
 from src.core.rotatie import RotatieSigura
 from src.core.config import UTILIZATOR, personalizeaza, GEMINI_MODEL
@@ -261,7 +262,7 @@ def _ruleaza_agent_blocat(mesaj_user: str) -> str:
         raise
 
     _anuleaza_tura(mesaj_curent)
-    return "Toate cheile Gemini sunt indisponibile momentan."
+    return RaspunsAvarie("Toate cheile Gemini sunt indisponibile momentan.")
 
 
 # ── Routes ────────────────────────────────────────────────────────────────────
@@ -363,13 +364,16 @@ async def _proceseaza_mesaj(text_user: str):
         rag.indexeaza_mesaj("user", text_user, sesiune_id)
         rag.indexeaza_mesaj("assistant", raspuns, sesiune_id)
 
-    try:
-        await loop.run_in_executor(None, _persista)
-    except Exception as e:
-        print(f"[Memorie] Salvare/indexare eșuată: {e}")
+    # Un mesaj de avarie se trimite în UI, dar nu se salvează și nu intră în memorie
+    e_avarie = isinstance(raspuns, RaspunsAvarie)
+    if not e_avarie:
+        try:
+            await loop.run_in_executor(None, _persista)
+        except Exception as e:
+            print(f"[Memorie] Salvare/indexare eșuată: {e}")
 
     # FIX: UI-ul nu extrăgea amintiri episodice și nu consolida memoria (main.py o face).
-    if _gemini_clienti and not din_reflex:
+    if _gemini_clienti and not din_reflex and not e_avarie:
         loop.run_in_executor(None, _memorie_in_fundal, text_user, raspuns)
 
     await broadcast({

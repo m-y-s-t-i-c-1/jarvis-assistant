@@ -3,6 +3,7 @@
 import re
 import time
 from google.genai import types
+from src.core.avarie import RaspunsAvarie
 from src.core.registry import get_unelte_pentru_gemini, ruleaza_functie, CONFIRMARE_FUNCTII
 from src.core.security import trece_prin_securitate
 from src.core.config import UTILIZATOR
@@ -181,7 +182,7 @@ def agent_loop(
 
         if motiv_esec is not None:
             # Răspuns gol/blocat — nu avem ce adăuga în istoric, returnăm direct
-            return motiv_esec
+            return RaspunsAvarie(motiv_esec)
 
         if not apeluri_functii:
             text_raspuns = raspuns.text or ""
@@ -292,7 +293,7 @@ def agent_loop(
 
         istoric.append(types.Content(role="user", parts=parti_raspuns))
 
-    return "Domnule, am întâmpinat o buclă neobișnuit de lungă de procesare. Vă recomand să reformulați cererea."
+    return RaspunsAvarie("Domnule, am întâmpinat o buclă neobișnuit de lungă de procesare. Vă recomand să reformulați cererea.")
 
 
 # ==============================================================

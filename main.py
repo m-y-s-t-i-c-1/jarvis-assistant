@@ -10,6 +10,7 @@ from groq import Groq
 
 from src import tools  # noqa: F401
 from src.core.agent import agent_loop
+from src.core.avarie import RaspunsAvarie
 from src.core.jobs import porneste_thread_watcher
 from src.core.context_manager import proceseaza as proceseaza_context
 from src.core.database import db
@@ -148,7 +149,7 @@ def _este_eroare_temporara(e: Exception) -> bool:
 
 def groq_fallback(istoric: list, system_prompt: str) -> str:
     if not groq_client:
-        return "Gemini este momentan indisponibil și nu am o cheie Groq configurată ca backup."
+        return RaspunsAvarie("Gemini este momentan indisponibil și nu am o cheie Groq configurată ca backup.")
 
     mesaje = [{"role": "system", "content": system_prompt}]
     for continut in istoric:
@@ -210,7 +211,7 @@ def _ruleaza_gemini_apoi_restul(istoric: list, system_prompt: str) -> str:
     if rezultat_extern:
         return rezultat_extern
 
-    return (
+    return RaspunsAvarie(
         f"{UTILIZATOR}, toți providerii disponibili (Gemini, Groq, OpenRouter, "
         "NVIDIA NIM, Bytez) sunt indisponibili momentan. Încearcă din nou "
         "peste câteva minute."
@@ -436,9 +437,13 @@ def bucla_text(istoric: list, sesiune_id: str, system_prompt: str):
                     continue
 
             if not raspuns_text:
-                raspuns_text = f"{UTILIZATOR}, nu am primit niciun răspuns de la provideri. Reîncearcă."
+                raspuns_text = RaspunsAvarie(f"{UTILIZATOR}, nu am primit niciun răspuns de la provideri. Reîncearcă.")
 
             print("Jarvis:", raspuns_text)
+
+            # Un mesaj de avarie nu e un răspuns: nu salvăm tura și nu extragem amintiri
+            if isinstance(raspuns_text, RaspunsAvarie):
+                continue
 
             # Salvare în DB + RAG — o eroare aici nu trebuie să oprească chatul
             try:
