@@ -65,7 +65,7 @@ def _calculeaza_pozitie(latime: int, inaltime: int, pozitie: str, margine: int):
     try:
         output = subprocess.check_output(
             ["xrandr", "--current"],
-            text=True, stderr=subprocess.DEVNULL
+            text=True, stderr=subprocess.DEVNULL, timeout=5,
         )
         # Căutăm "current WxH" în output xrandr
         for line in output.split("\n"):
