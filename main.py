@@ -351,6 +351,7 @@ def ruleaza_cu_fallback(istoric: list, system_prompt: str) -> str:
 # Previne pornirea a două consolidări simultane (ex. la mesaje rapide).
 _lock_consolidare = threading.Lock()
 _ture_text = 0
+_lock_ture_text = threading.Lock()  # contorul e incrementat din thread-uri concurente (text + voce)
 CONSOLIDARE_LA_N_TURE = 5
 
 
@@ -475,8 +476,10 @@ def bucla_text(istoric: list, sesiune_id: str, system_prompt: str):
                 # FIX: `mesaje_total % 10` din DB sărea peste prag cu thread-uri concurente (text + voce);
                 # folosim un contor de ture, ca în persistenta_tura.py.
                 global _ture_text
-                _ture_text += 1
-                if _ture_text % CONSOLIDARE_LA_N_TURE == 0:
+                with _lock_ture_text:
+                    _ture_text += 1
+                    ture_acum = _ture_text
+                if ture_acum % CONSOLIDARE_LA_N_TURE == 0:
                     threading.Thread(
                         target=_consolidare_in_fundal,
                         args=(urmatorul_client(),),

@@ -302,6 +302,7 @@ async def api_history():
 
 
 _ture_ui = 0
+_lock_ture_ui = threading.Lock()  # _memorie_in_fundal rulează în thread-uri concurente
 _lock_consolidare_ui = threading.Lock()
 CONSOLIDARE_LA_N_TURE_UI = 5
 
@@ -312,8 +313,10 @@ def _memorie_in_fundal(text_user: str, raspuns: str) -> None:
     try:
         client = next(_gemini_rotatie)
         memorie.extrage_si_salveaza(text_user, raspuns, sesiune_id, client, GEMINI_MODEL)
-        _ture_ui += 1
-        if _ture_ui % CONSOLIDARE_LA_N_TURE_UI == 0 and _lock_consolidare_ui.acquire(blocking=False):
+        with _lock_ture_ui:
+            _ture_ui += 1
+            ture_acum = _ture_ui
+        if ture_acum % CONSOLIDARE_LA_N_TURE_UI == 0 and _lock_consolidare_ui.acquire(blocking=False):
             try:
                 from src.core.consolidare import consolidare
                 consolidare.ruleaza(client=client, model=GEMINI_MODEL)
