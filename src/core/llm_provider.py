@@ -359,7 +359,12 @@ def intreaba_nvidia_conversatie(
             continue
 
         if stream:
-            return _proceseaza_stream(rezultat)
+            # Un stream gol (conexiune întreruptă, doar reasoning fără conținut) nu e un răspuns:
+            # trecem la următoarea combinație, nu întoarcem "" ca și cum ar fi reușit.
+            text = _proceseaza_stream(rezultat)
+            if text:
+                return text
+            continue
         else:
             content = _extrage_continut(rezultat)
             if content:
