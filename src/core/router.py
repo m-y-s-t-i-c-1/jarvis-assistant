@@ -37,7 +37,7 @@ CUVINTE_UNELTE = (
     "cpu", "ram", "memorie ram", "spațiu pe disc", "spatiu pe disc",
     "temperatura", "procese active", "uptime",
     # dezvoltare / git
-    "git", "commit", "push", "branch", "stash", "server http", "vs code",
+    "git", "commit", "fa push", "da push", "dai push", "faci push", "push pe", "branch", "stash", "server http", "vs code",
     "vscode",
     # calendar
     "calendar", "eveniment", "programează", "programeaza", "întâlnire",
@@ -60,12 +60,13 @@ CUVINTE_UNELTE = (
     "data de azi", "data de astăzi", "data de astazi", "data curentă", "data curenta",
     "care e data", "care este data",
     # joburi fundal
-    "job", "job*", "rulează în fundal", "ruleaza in fundal",
+    # „job" simplu e prea general (loc de muncă) -> doar formele legate de joburile din fundal
+    "jobul*", "joburi*", "job in fundal", "status job", "rulează în fundal", "ruleaza in fundal",
     # FIX: întrebări de info sistem care au unealtă (ruleaza_comanda_info:
     # lista_fisiere, info_retea, info_sistem, utilizator_curent, procese_active)
     # dar nu conțineau niciun cuvânt-cheie -> mergeau pe NVIDIA, fără unelte.
-    "fisier*", "fișier*", "director*", "folder*", "ip", "adres* ip", "kernel",
-    "retea*", "rețea*", "proces", "procese", "procesele", "procesul", "pe sistem", "versiune* de kernel",
+    "fisier*", "fișier*", "director*", "folder*", "adres* ip", "adres* mea ip", "ip-ul", "ipul", "ip meu", "ip local", "ip public", "kernel",
+    "retea*", "rețea*", "procese", "procesele", "pe sistem", "versiune* de kernel",
     "utilizatorul curent",
     # FIX: forme flexionate românești (\"*\" = orice terminație). Înainte \"volumul\",
     # \"calendarul\", \"luminozitatea\", \"procesorul\", \"temperatură\" cădeau pe
@@ -77,9 +78,14 @@ CUVINTE_UNELTE = (
     # FIX: cereri care au unealtă dar cădeau pe NVIDIA (fără unelte) -> răspunsuri inventate.
     "vreme", "cauta pe google", "cauta pe web", "cauta pe net", "cauta pe internet",
     "mai tare", "mai incet", "mai luminos", "mai intunecat",
-    "memoria", "memorie", "cat de plin*", "stocare",
+    "cata memorie", "memoria ocupata", "memoria sistem*", "cat de plin*", "stocare",
     # FIX: cauta_web e descrisă ca „caută X", dar doar „caută pe internet/web/google" ajungea la Gemini.
-    "cauta", "cautare*",
+)
+
+# „caută X" e o cerere de căutare doar ca imperativ la începutul mesajului sau cu un complement clar;
+# „cum se caută într-o listă" e o întrebare de cod.
+_PATTERN_CAUTA = re.compile(
+    r"^\W*(?:(?:jarvis|te rog)\W+)*cauta(?!\w)|(?<!\w)(?:cauta-mi|cauta (?:ceva|despre)|sa cauti)(?!\w)"
 )
 
 # Cuvinte care indică o întrebare tehnică / de cod (fără unealtă)
@@ -129,7 +135,7 @@ def clasifica(text: str) -> str:
     """
     text_lower = (text or "").lower()
 
-    if _contine_expresie(text_lower, CUVINTE_UNELTE):
+    if _contine_expresie(text_lower, CUVINTE_UNELTE) or _PATTERN_CAUTA.search(_fara_diacritice(text_lower)):
         return "unelte"
 
     if _contine_expresie(text_lower, CUVINTE_COD):
