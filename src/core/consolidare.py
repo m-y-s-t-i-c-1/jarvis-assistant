@@ -126,8 +126,8 @@ class ConsolidareMemorie:
                                     self._sterge(de_sters["id"])
                                     id_uri_sterse.add(de_sters["id"])
                                     sterse += 1
-                    except Exception:
-                        pass
+                    except Exception as e:
+                        print(f"[Consolidare] Compararea/ștergerea unei perechi a eșuat: {e}")
 
                 # FIX: dacă a1 a fost ștearsă (era mai puțin relevantă decât
                 # duplicatul ei), NU mai comparăm vecinii ei — altfel puteam
@@ -291,8 +291,8 @@ class ConsolidareMemorie:
                         continue
                     self._sterge(int(id_sters))
                     rezultat["amintiri_sterse_ai"] += 1
-                except Exception:
-                    pass
+                except Exception as e:
+                    print(f"[Consolidare] Ștergerea amintirii {id_sters!r} a eșuat: {e}")
 
             rezultat["observatii"] = str(date_ai.get("observatii", ""))
             print(f"[Consolidare] AI: {rezultat['amintiri_consolidate']} consolidate, "

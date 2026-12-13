@@ -54,8 +54,8 @@ def _cale_model_wake() -> str:
         )
         if os.path.isfile(baza):
             return baza
-    except Exception:
-        pass
+    except Exception as e:
+        print(f"[Wake Word] Nu am putut localiza modelul din pachetul openwakeword: {e}")
     raise FileNotFoundError(
         "Modelul hey_jarvis_v0.1.onnx nu a fost găsit. Rulează: "
         "python -c \"import openwakeword.utils as u; u.download_models()\" "
