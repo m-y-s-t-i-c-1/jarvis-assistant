@@ -679,6 +679,8 @@ function connect() {
     } else if (d.tip === 'status') {
       setState(d.stare);
       if (d.mesaj) log(d.mesaj, 'info');
+    } else if (d.tip === 'notificare') {
+      addJarvis(d.text);
     } else if (d.tip === 'confirmare') {
       arataConfirmare(d);
     } else if (d.tip === 'eroare') {

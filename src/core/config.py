@@ -73,6 +73,10 @@ def personalizeaza(text: str) -> str:
     return text.replace(_JETON_UTILIZATOR, UTILIZATOR)
 
 
+# O singură valoare pentru tot proiectul, suprascriibilă din .env.
+GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "").strip() or "gemini-3.6-flash"
+
+
 _ADEVARAT = ("1", "true", "da", "on", "yes")
 
 

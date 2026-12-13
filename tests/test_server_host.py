@@ -62,3 +62,13 @@ def test_websocket_ramane_functional_cu_origin_corect(server):
     from fastapi.testclient import TestClient
     with TestClient(server.app).websocket_connect("/ws", headers={"origin": "http://localhost:8080"}) as ws:
         assert ws.receive_json()["tip"] == "status"
+
+
+def test_pornirea_aplicatiei_porneste_watcherul_de_joburi(server, monkeypatch):
+    from fastapi.testclient import TestClient
+
+    pornit = []
+    monkeypatch.setattr(server, "porneste_thread_watcher", lambda **kw: pornit.append(kw))
+    with TestClient(server.app):
+        pass
+    assert pornit == [{"la_job_terminat": server._anunta_job_ui}]

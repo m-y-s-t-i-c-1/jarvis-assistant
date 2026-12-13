@@ -26,7 +26,7 @@ Integrare cu agent_loop:
 
 from google.genai import types
 from src.core.database import db
-from src.core.config import UTILIZATOR, personalizeaza
+from src.core.config import UTILIZATOR, personalizeaza, GEMINI_MODEL
 
 # ── Configurare ───────────────────────────────────────────────────────────────
 
@@ -114,7 +114,7 @@ def proceseaza(
     istoric: list,
     sesiune_id: str,
     client=None,
-    model: str = "gemini-3.6-flash",
+    model: str = GEMINI_MODEL,
 ) -> list:
     """
     Verifică dacă istoricul depășește limita și, dacă da, rezumă

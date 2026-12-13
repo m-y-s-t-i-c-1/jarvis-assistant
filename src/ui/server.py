@@ -15,6 +15,7 @@ import asyncio
 import time
 import re
 import threading
+from contextlib import asynccontextmanager
 from pathlib import Path
 from urllib.parse import urlparse
 from dotenv import load_dotenv
@@ -30,7 +31,7 @@ from src import tools  # noqa: F401
 from src.core.agent import agent_loop
 from src.core.database import db
 from src.core.rotatie import RotatieSigura
-from src.core.config import UTILIZATOR, personalizeaza
+from src.core.config import UTILIZATOR, personalizeaza, GEMINI_MODEL
 from src.core import reflex
 from src.core.memory import memorie
 from src.core.rag import rag
@@ -53,8 +54,6 @@ _gemini_chei = [
 _gemini_chei    = [k for k in _gemini_chei if k]
 _gemini_clienti = [genai.Client(api_key=k) for k in _gemini_chei]
 _gemini_rotatie = RotatieSigura(_gemini_clienti)
-
-GEMINI_MODEL   = "gemini-3.6-flash"
 
 HOST = os.getenv("JARVIS_HOST", "127.0.0.1")   # 0.0.0.0 doar explicit, via env
 PORT = int(os.getenv("JARVIS_PORT", "8080"))
@@ -101,7 +100,26 @@ atexit.register(lambda: db.inchide_sesiune(sesiune_id))
 
 # ── App ───────────────────────────────────────────────────────────────────────
 
-app = FastAPI(title="Jarvis UI")
+def _anunta_job_ui(job) -> None:
+    """Rulează în thread-ul watcher: trimite în UI anunțul că un job s-a terminat."""
+    if _loop_principal is None:
+        return  # niciun client nu s-a conectat încă
+    stare = "s-a terminat" if job.status.name == "TERMINAT" else "a eșuat"
+    asyncio.run_coroutine_threadsafe(
+        broadcast({"tip": "notificare", "text": f"Jobul „{job.descriere}” {stare}.\n\n{job.rezultat[:500]}"}),
+        _loop_principal,
+    )
+
+
+@asynccontextmanager
+async def _la_pornire(_app):
+    # Aici, nu în `__main__`: widget-ul pornește serverul importând `app`.
+    await asyncio.to_thread(rag.sincronizeaza_din_db)
+    porneste_thread_watcher(la_job_terminat=_anunta_job_ui)
+    yield
+
+
+app = FastAPI(title="Jarvis UI", lifespan=_la_pornire)
 
 # FIX (DNS rebinding): WebSocket-ul verifica Origin, dar rutele HTTP (/api/history, /api/stats) nu verificau
 # nimic. Un site răuvoitor al cărui nume DNS e mutat pe 127.0.0.1 putea citi istoricul conversațiilor din
@@ -220,7 +238,7 @@ def _ruleaza_agent_blocat(mesaj_user: str) -> str:
     mesaj_curent = types.Content(role="user", parts=[types.Part(text=mesaj_user)])
     istoric.append(mesaj_curent)
     try:
-        proceseaza_context(istoric, sesiune_id, client=next(_gemini_rotatie))
+        proceseaza_context(istoric, sesiune_id, client=next(_gemini_rotatie), model=GEMINI_MODEL)
 
         for _ in range(len(_gemini_clienti)):
             client = next(_gemini_rotatie)
@@ -438,8 +456,6 @@ async def websocket_endpoint(ws: WebSocket):
 # ── Entry point ───────────────────────────────────────────────────────────────
 
 if __name__ == "__main__":
-    rag.sincronizeaza_din_db()
-    porneste_thread_watcher()  # FIX: joburile din fundal nu erau anunțate niciodată în UI
     print(f"\n[Jarvis UI Web]     http://localhost:{PORT}  (bind {HOST})")
     print(f"[Jarvis UI Desktop] http://localhost:{PORT}/desktop")
     print(f"[Memorie] {db.statistici()['amintiri']} amintiri | "

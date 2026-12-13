@@ -10,6 +10,7 @@ Comenzile distructive (commit, push, merge, stash drop) au
 necesita_confirmare=True și trec prin mecanismul din Task 2.3.
 """
 
+import re
 import subprocess
 import shlex
 import os
@@ -218,6 +219,28 @@ def _arg_sigur(valoare: str, nume: str) -> str:
     return valoare
 
 
+def _branch_sigur(valoare: str) -> str:
+    """
+    Acceptă doar un nume simplu de branch. `remote` și `branch` nu trec prin blacklist, iar git dă sens
+    special unor valori care nu încep cu '-': '+main' (force push), ':main' (șterge branch-ul remote),
+    '.' (la checkout: aruncă modificările necomise).
+    """
+    _arg_sigur(valoare, "branch")
+    if valoare.startswith("+") or subprocess.run(
+        ["git", "check-ref-format", f"refs/heads/{valoare}"], capture_output=True
+    ).returncode != 0:
+        raise ValueError(f"Nume de branch invalid: '{valoare}'.")
+    return valoare
+
+
+def _remote_sigur(valoare: str) -> str:
+    """Doar numele unui remote configurat (ex. 'origin'), nu URL-uri sau căi."""
+    _arg_sigur(valoare, "remote")
+    if not re.fullmatch(r"\w[\w.-]*", valoare):
+        raise ValueError(f"Nume de remote invalid: '{valoare}'.")
+    return valoare
+
+
 def _ruleaza_git(args: list[str], cale_repo: str = ".", timeout: int = 30) -> str:
     """Helper intern — rulează o comandă git și returnează outputul."""
     # FIX: pentru un director inexistent subprocess ridică FileNotFoundError, iar mesajul
@@ -348,7 +371,8 @@ def git_checkout(branch: str, creeaza_nou: str = "nu", cale_repo: str = "."):
     args = ["checkout"]
     if str(creeaza_nou).strip().lower() in ("da", "yes", "true"):
         args.append("-b")
-    args.append(_arg_sigur(branch, "branch"))
+    # "--" la final: git tratează valoarea doar ca branch/revizie, niciodată ca o cale de restaurat.
+    args += [_branch_sigur(branch), "--"]
     return _ruleaza_git(args, cale_repo)
 
 
@@ -425,9 +449,9 @@ def git_commit(mesaj: str, cale_repo: str = "."):
 )
 def git_push(remote: str = "origin", branch: str = "", cale_repo: str = "."):
     # FIX: parametrul opțional vine uneori ca șir gol -> `git push ""` eșua.
-    args = ["push", _arg_sigur((remote or "").strip() or "origin", "remote")]
+    args = ["push", _remote_sigur((remote or "").strip() or "origin")]
     if branch:
-        args.append(_arg_sigur(branch, "branch"))
+        args.append(_branch_sigur(branch))
     # Un push poate dura peste 30 s (repo mare / rețea lentă); întreruperea lui la jumătate e mai rea.
     return _ruleaza_git(args, cale_repo, timeout=120)
 

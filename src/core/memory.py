@@ -42,7 +42,7 @@ Utilizare în main.py:
 
 from google.genai import types
 from src.core.database import db
-from src.core.config import personalizeaza
+from src.core.config import personalizeaza, GEMINI_MODEL
 
 # ── Configurare ───────────────────────────────────────────────────────────────
 
@@ -103,7 +103,7 @@ class ManagerMemorie:
         raspuns_jarvis: str,
         sesiune_id: str,
         client,
-        model: str = "gemini-3.6-flash",
+        model: str = GEMINI_MODEL,
     ) -> int:
         """
         Trimite conversația la Gemini, extrage fapte/preferințe/context/

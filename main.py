@@ -13,7 +13,7 @@ from src.core.agent import agent_loop
 from src.core.jobs import porneste_thread_watcher
 from src.core.context_manager import proceseaza as proceseaza_context
 from src.core.database import db
-from src.core.config import UTILIZATOR, personalizeaza, monitor_ecran_activ
+from src.core.config import UTILIZATOR, personalizeaza, monitor_ecran_activ, GEMINI_MODEL
 from src.core import reflex
 from src.core.memory import memorie
 from src.core.rag import rag
@@ -63,11 +63,6 @@ def urmatorul_client():
 groq_key    = os.getenv("GROQ_API_KEY")
 groq_client = Groq(api_key=groq_key) if groq_key else None
 
-# FIX: restul proiectului (vedere, memorie, consolidare, wake_word, server,
-# context_manager, diagnostic) folosește "gemini-3.6-flash"; main.py era
-# singurul pe "gemini-2.5-flash". Acum e o singură valoare, suprascriibilă
-# din .env (GEMINI_MODEL=...).
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.6-flash")
 GROQ_MODEL   = "llama-3.3-70b-versatile"
 
 SYSTEM_PROMPT_BAZA = """Tu ești Jarvis, un asistent AI personal extrem de inteligent, polivalent și loial.

@@ -54,6 +54,23 @@ def _apel_permis(nume_functie: str, unelte_permise) -> bool:
     return unelte_permise is None or nume_functie in unelte_permise
 
 
+def _unealta_deja_rulata(istoric: list) -> bool:
+    """
+    True dacă în tura curentă (după ultimul mesaj text al utilizatorului) o unealtă a rulat deja cu
+    succes. Contează la reluarea cu altă cheie: fără asta, plasa anti-halucinație ar putea forța
+    executarea acțiunii a doua oară.
+    """
+    for continut in reversed(istoric):
+        parti = getattr(continut, "parts", None) or []
+        for parte in parti:
+            raspuns = getattr(parte, "function_response", None)
+            if raspuns and "eroare" not in (getattr(raspuns, "response", None) or {}):
+                return True
+        if getattr(continut, "role", None) == "user" and any(getattr(p, "text", None) for p in parti):
+            break
+    return False
+
+
 def _extrage_continut(raspuns):
     """
     Extrage în siguranță conținutul dintr-un răspuns Gemini.
@@ -129,7 +146,7 @@ def agent_loop(
     """
     unelte = get_unelte_pentru_gemini(doar_functiile=unelte_permise)
     a_facut_deja_retry_fortat = False
-    a_folosit_tool_in_aceasta_tura = False
+    a_folosit_tool_in_aceasta_tura = _unealta_deja_rulata(istoric)
 
     # FIX: după MAX_PASI runde de unelte, rezultatele ultimei runde rămâneau fără răspuns al modelului
     # (istoric terminat cu function_response) și utilizatorul primea doar „buclă lungă". Dăm un
@@ -399,7 +416,7 @@ def agent_loop_streaming(
     # rostită, iar la finalul pasului, dacă nu a urmat niciun apel, cerem din nou răspunsul cu function
     # calling forțat. Doar propozițiile suspecte (și ce vine după ele) întârzie; restul se rostește imediat.
     a_facut_deja_retry_fortat = False
-    a_folosit_tool_in_aceasta_tura = False
+    a_folosit_tool_in_aceasta_tura = _unealta_deja_rulata(istoric)
     fortare_unelte = False
 
     # FIX: după MAX_PASI runde de unelte, rezultatele ultimei runde rămâneau fără răspuns al modelului

@@ -9,6 +9,8 @@ dar sigur pentru fundal: orice eroare e înghițită, nu oprește conversația.
 
 import threading
 
+from src.core.config import GEMINI_MODEL
+
 _lock_consolidare = threading.Lock()
 _lock_ture = threading.Lock()
 _ture = 0
@@ -31,7 +33,7 @@ def _consolidare_in_fundal(client, model: str) -> None:
 
 
 def salveaza_tura(sesiune_id: str, text_user: str, raspuns: str, client=None,
-                  model: str = "gemini-3.6-flash") -> None:
+                  model: str = GEMINI_MODEL) -> None:
     """Salvează tura în DB și RAG, extrage amintiri și, din când în când, consolidează memoria."""
     global _ture
     if not sesiune_id or not text_user or not raspuns:

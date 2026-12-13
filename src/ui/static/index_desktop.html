@@ -450,6 +450,8 @@ function connect() {
       wSetState('idle');
     } else if (d.tip === 'status') {
       wSetState(d.stare);
+    } else if (d.tip === 'notificare') {
+      addJarvis(d.text);
     } else if (d.tip === 'confirmare') {
       arataConfirmare(d);
     } else if (d.tip === 'eroare') {

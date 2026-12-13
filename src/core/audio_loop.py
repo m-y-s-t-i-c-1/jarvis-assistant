@@ -52,7 +52,7 @@ from src.core.persistenta_tura import salveaza_tura
 from src.core.context_rag import prompt_pentru_tura
 from src.core.confirmare_vocala import cere_confirmare_vocala
 from src.core.security import canal_confirmare
-from src.core.config import UTILIZATOR, personalizeaza
+from src.core.config import UTILIZATOR, personalizeaza, GEMINI_MODEL
 from src.core import reflex
 from src.core.llm_provider import (
     intreaba_nvidia_cod,
@@ -147,7 +147,15 @@ def _agent_streaming_cu_fallback_chei(
                 raise
             ultima = e
             print(f"[Cheie Gemini indisponibilă ({str(e)[:80]}) — încerc următoarea]")
-            del istoric[lungime_inainte + 1:]  # păstrăm doar mesajul utilizatorului
+            # Dacă o unealtă a rulat deja, păstrăm apelul și rezultatul ei: altă cheie continuă de acolo,
+            # în loc să execute acțiunea încă o dată. Altfel rămâne doar mesajul utilizatorului.
+            a_rulat_unelte = any(
+                getattr(parte, "function_response", None)
+                for continut in istoric[lungime_inainte + 1:]
+                for parte in (continut.parts or [])
+            )
+            if not a_rulat_unelte:
+                del istoric[lungime_inainte + 1:]
             time.sleep(0.5)
     raise ultima
 
@@ -231,7 +239,7 @@ SYSTEM_PROMPT = personalizeaza(SYSTEM_PROMPT)
 def porneste_bucla_audio(
     istoric: list | None = None,
     rotatie_clienti=None,
-    model: str = "gemini-3.6-flash",  # FIX: era 2.5-flash; restul proiectului folosește 3.6-flash
+    model: str = GEMINI_MODEL,
     sesiune_id: str | None = None,
 ) -> None:
     """

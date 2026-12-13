@@ -22,7 +22,7 @@ import json
 from datetime import datetime, timedelta
 from google.genai import types
 from src.core.database import db
-from src.core.config import UTILIZATOR, personalizeaza
+from src.core.config import UTILIZATOR, personalizeaza, GEMINI_MODEL
 from src.core.rag import rag
 
 # ── Configurare ───────────────────────────────────────────────────────────────
@@ -216,7 +216,7 @@ class ConsolidareMemorie:
             print(f"[Consolidare] Eroare AI: {e}")
             return {"consolidate": [], "de_sters": [], "observatii": f"Eroare: {e}"}
 
-    def ruleaza(self, client=None, model: str = "gemini-3.6-flash") -> dict:
+    def ruleaza(self, client=None, model: str = GEMINI_MODEL) -> dict:
         """
         Rulează un ciclu complet de consolidare:
             1. Deduplicare rapidă (fără AI)

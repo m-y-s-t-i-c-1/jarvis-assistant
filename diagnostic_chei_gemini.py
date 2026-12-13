@@ -9,6 +9,7 @@ Rulare:
 import os
 from dotenv import load_dotenv
 from google import genai
+from src.core.config import GEMINI_MODEL
 
 load_dotenv()
 
@@ -28,7 +29,7 @@ for i, cheie in enumerate(chei):
     try:
         client = genai.Client(api_key=cheie)
         raspuns = client.models.generate_content(
-            model="gemini-3.6-flash",
+            model=GEMINI_MODEL,
             contents="Răspunde doar cu cuvântul: OK",
         )
         print(f"  ✅ FUNCȚIONEAZĂ — răspuns: {raspuns.text.strip()!r}")

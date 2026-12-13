@@ -46,11 +46,10 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from src.core.registry import unealta
-from src.core.config import UTILIZATOR, personalizeaza
+from src.core.config import UTILIZATOR, personalizeaza, GEMINI_MODEL
 
 load_dotenv()
 
-GEMINI_MODEL_VEDERE = "gemini-3.6-flash"
 
 # ---- Client Gemini propriu pentru acest modul ----
 # Uneltele nu primesc clientul din agent_loop (Gemini le apelează direct,
@@ -169,7 +168,7 @@ def vezi_ecranul(intrebare: str = "Descrie pe scurt ce se vede pe ecran."):
     print("[Vedere] NVIDIA multimodal indisponibil — încerc Gemini...")
     try:
         raspuns = _genereaza_cu_fallback(
-            model=GEMINI_MODEL_VEDERE,
+            model=GEMINI_MODEL,
             contents=[
                 types.Content(
                     role="user",
@@ -231,7 +230,7 @@ def gaseste_pe_ecran(element: str):
 
     try:
         raspuns = _genereaza_cu_fallback(
-            model=GEMINI_MODEL_VEDERE,
+            model=GEMINI_MODEL,
             contents=[
                 types.Content(
                     role="user",
@@ -366,7 +365,7 @@ def analizeaza_ecran_complet() -> dict:
 
     try:
         raspuns = _genereaza_cu_fallback(
-            model=GEMINI_MODEL_VEDERE,
+            model=GEMINI_MODEL,
             contents=[
                 types.Content(
                     role="user",
