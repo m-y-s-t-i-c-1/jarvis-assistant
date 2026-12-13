@@ -122,6 +122,14 @@ BLACKLIST_PATTERNS = [
     r"\bsudo\s+(?:su|-[si])\b",                        # sudo su / sudo -s / sudo -i
     r"\bgit\s+branch\s+-[a-z]*(?-i:D)\b",              # git branch -D (nu și -d, cel sigur)
     r"\bgit\s+(?:checkout|restore)\s+(?:--\s+)?\.(?:\s|$)",   # git checkout . / git restore .
+    # Adăugate: operații distructive care nu erau acoperite (scrie_text / unelte de developer)
+    r"\bkill\b[^\n;&|]*\s-1(?:\s|$)",                  # kill -9 -1 (omoară toate procesele utilizatorului)
+    r"\b(?:pkill|killall)\b",                           # oprire proces după nume (Xorg, sshd etc.)
+    r"\btruncate\s",                                    # golește fișiere
+    r">>?\s*(?:~|\$HOME|/home/[^\s/]+)/\.\w+",           # suprascriere/append în fișiere ascunse (~/.bashrc, ~/.ssh)
+    r">>?\s*/(?:etc|boot|usr|bin|sbin|lib\w*)/",          # scriere în directoare de sistem
+    r"\bsystemctl\s+(?!--user)(?:\w+\s+)*(?:stop|disable|mask)\b",  # oprire servicii de sistem (nu --user)
+    r"\bmv\b[^\n;&|]*\s/dev/null\b",                    # mv ceva /dev/null (distruge fișierul)
 ]
 
 # Pre-compilăm regex-urile o dată la import, nu la fiecare apel
