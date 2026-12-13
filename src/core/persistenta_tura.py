@@ -11,7 +11,6 @@ import threading
 
 from src.core.config import GEMINI_MODEL
 
-_lock_consolidare = threading.Lock()
 _lock_ture = threading.Lock()
 _ture = 0
 
@@ -21,15 +20,11 @@ CONSOLIDARE_LA_N_TURE = 5
 
 
 def _consolidare_in_fundal(client, model: str) -> None:
-    if not _lock_consolidare.acquire(blocking=False):
-        return  # deja rulează una
     try:
         from src.core.consolidare import consolidare
         consolidare.ruleaza(client=client, model=model)
     except Exception as e:
         print(f"[Memorie] Consolidare eșuată: {e}")
-    finally:
-        _lock_consolidare.release()
 
 
 def salveaza_tura(sesiune_id: str, text_user: str, raspuns: str, client=None,

@@ -343,22 +343,16 @@ def ruleaza_cu_fallback(istoric: list, system_prompt: str) -> str:
     return text
 
 
-# Previne pornirea a două consolidări simultane (ex. la mesaje rapide).
-_lock_consolidare = threading.Lock()
 _ture_text = 0
 _lock_ture_text = threading.Lock()  # contorul e incrementat din thread-uri concurente (text + voce)
 CONSOLIDARE_LA_N_TURE = 5
 
 
 def _consolidare_in_fundal(client):
-    if not _lock_consolidare.acquire(blocking=False):
-        return  # deja rulează una
     try:
         consolidare.ruleaza(client=client, model=GEMINI_MODEL)
     except Exception as e:
         print(f"[Memorie] Consolidare eșuată: {e}")
-    finally:
-        _lock_consolidare.release()
 
 
 def _anuleaza_tura(istoric: list, mesaj_curent) -> None:

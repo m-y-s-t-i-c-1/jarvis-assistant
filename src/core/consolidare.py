@@ -19,6 +19,7 @@ Arhitectură:
 """
 
 import json
+import threading
 from datetime import datetime, timedelta
 from google.genai import types
 from src.core.database import db
@@ -79,6 +80,10 @@ Reguli:
 - Maximum 15 amintiri consolidate total.
 """
 PROMPT_CONSOLIDARE = personalizeaza(PROMPT_CONSOLIDARE)
+
+# Un singur lock pentru toate intrările (text, voce, UI): două cicluri simultane
+# s-ar încurca la ștergeri.
+_lock_consolidare = threading.Lock()
 
 
 class ConsolidareMemorie:
@@ -216,7 +221,16 @@ class ConsolidareMemorie:
             print(f"[Consolidare] Eroare AI: {e}")
             return {"consolidate": [], "de_sters": [], "observatii": f"Eroare: {e}"}
 
-    def ruleaza(self, client=None, model: str = GEMINI_MODEL) -> dict:
+    def ruleaza(self, client=None, model: str = GEMINI_MODEL) -> dict | None:
+        """Rulează un ciclu de consolidare; returnează None dacă unul rulează deja."""
+        if not _lock_consolidare.acquire(blocking=False):
+            return None
+        try:
+            return self._ruleaza_ciclu(client, model)
+        finally:
+            _lock_consolidare.release()
+
+    def _ruleaza_ciclu(self, client, model: str) -> dict:
         """
         Rulează un ciclu complet de consolidare:
             1. Deduplicare rapidă (fără AI)
