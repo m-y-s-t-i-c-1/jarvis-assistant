@@ -33,3 +33,4 @@ torch
 
 # --- Memorie / RAG ---
 chromadb
+sentence-transformers
