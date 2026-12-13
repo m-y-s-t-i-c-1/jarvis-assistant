@@ -39,6 +39,10 @@ FACTOR_DEGRADARE = 0.85
 # Relevanța minimă sub care ștergem amintirea
 PRAG_STERGERE = 0.1
 
+# Cunoștințele reutilizabile de mare valoare (vezi memory.py: pornesc cu relevanță maximă „ca să nu fie
+# degradate/șterse prematur") nu se degradează în timp: un fapt banal poate expira, o eroare rezolvată nu.
+TIPURI_FARA_DEGRADARE = ("cod_validat", "decizie_arhitectura", "eroare_rezolvata")
+
 # FIX: promptul de consolidare cunoștea doar 4 tipuri, deci AI-ul "turna"
 # cod_validat / decizie_arhitectura / eroare_rezolvata (cele mai valoroase,
 # vezi memory.py) în "fapt"/"context" sau le ștergea ca "vagi". Acum le știe
@@ -149,6 +153,8 @@ class ConsolidareMemorie:
         prag_data = (datetime.now() - timedelta(days=ZILE_PANA_LA_DEGRADARE)).isoformat()
 
         for a in amintiri:
+            if a.get("tip") in TIPURI_FARA_DEGRADARE:
+                continue
             actualizat = a.get("actualizat", "")
             if actualizat < prag_data:
                 noua_relevanta = a["relevanta"] * FACTOR_DEGRADARE
