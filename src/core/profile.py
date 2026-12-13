@@ -96,7 +96,7 @@ class ProfilUtilizator:
         Exemplu output:
             === Profil utilizator ===
             Nume: Vasea | OS: Arch Linux | Editor: VS Code
-            Director proiect: /home/vaseoc/...
+            Director proiect: /home/utilizator/...
             Preferințe: răspunsuri concise, mod text
         """
         p = self.tot()
