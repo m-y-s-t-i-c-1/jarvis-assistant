@@ -3,7 +3,10 @@ Integrarea API-urilor Externe (Task 2.7)
 
 Două servicii, ambele gratuite, fără cheie API:
 1. Meteo — Open-Meteo (geocoding + forecast, fără cont, fără limite practice)
-2. Căutare web — DuckDuckGo Instant Answer API
+2. Căutare web — Google Search prin Gemini (grounding), cu DuckDuckGo ca rezervă
+
+Grounding-ul cu Google Search poate să nu fie disponibil pe cheile din planul
+gratuit (sau se taxează peste cota lunară); în acest caz rămâne DuckDuckGo.
 
 IMPORTANT despre DuckDuckGo: NU e o căutare web completă cu linkuri clasate
 ca Google. Returnează doar "instant answers" — definiții, fapte rapide,
@@ -18,7 +21,7 @@ Calendarul Google (parte separată din Task 2.7) e într-un fișier diferit
 import os
 import requests
 from src.core.registry import unealta
-from src.core.config import valoare
+from src.core.config import valoare, GEMINI_MODEL
 
 
 # ==============================================================
@@ -132,20 +135,50 @@ def vremea(oras: str = ""):
 
 
 # ==============================================================
-# CĂUTARE WEB — DuckDuckGo Instant Answer API
+# CĂUTARE WEB — Google Search (Gemini) + DuckDuckGo ca rezervă
 # ==============================================================
 
 _DDG_URL = "https://api.duckduckgo.com/"
 
 
+def _cauta_google(interogare: str) -> str | None:
+    """
+    Răspuns bazat pe Google Search, cerut într-un apel Gemini separat.
+    Încearcă pe rând toate cheile; None dacă nu s-a obținut un răspuns cu surse.
+    """
+    chei = [os.getenv(f"GEMINI_API_KEY{'' if i == 0 else f'_{i+1}'}") for i in range(5)]
+    for cheie in filter(None, chei):
+        try:
+            from google import genai
+            from google.genai import types
+
+            client = genai.Client(api_key=cheie, http_options=types.HttpOptions(timeout=20_000))
+            raspuns = client.models.generate_content(
+                model=GEMINI_MODEL,
+                contents=interogare,
+                config=types.GenerateContentConfig(
+                    tools=[types.Tool(google_search=types.GoogleSearch())],
+                ),
+            )
+            text = (raspuns.text or "").strip()
+            meta = raspuns.candidates[0].grounding_metadata
+            surse = [c.web.title for c in (meta and meta.grounding_chunks) or [] if c.web and c.web.title]
+        except Exception as e:
+            print(f"[Căutare] Google Search eșuat ({str(e)[:80]})")
+            continue
+        # fără surse = modelul n-a căutat, deci nu-l tratăm drept rezultat de pe web
+        if not text or not surse:
+            return None
+        return f"{text}\nSurse: {', '.join(list(dict.fromkeys(surse))[:5])}"
+    return None
+
+
 @unealta(
     description=(
-        "Caută un răspuns rapid pe internet pentru fapte, definiții sau subiecte "
-        "cunoscute (persoane, locuri, concepte). ATENȚIE: NU este o căutare web "
-        "completă — nu returnează liste de linkuri sau rezultate clasate, doar "
-        "'instant answers' pentru subiecte bine documentate. Pentru știri recente "
-        "sau întrebări foarte specifice, poate returna gol — în acest caz, "
-        "informează utilizatorul că nu ai găsit un răspuns direct, nu inventa unul. "
+        "Caută pe internet (Google Search) fapte, definiții, știri sau informații "
+        "recente și întoarce un răspuns cu sursele. Dacă Google Search nu e disponibil, "
+        "cade pe DuckDuckGo, care acoperă doar subiecte bine documentate. Dacă nu "
+        "găsești nimic, spune-i utilizatorului, nu inventa un răspuns. "
         "Folosește pentru 'ce este X?', 'cine a fost X?', 'caută X' etc."
     ),
     parameters={
@@ -154,10 +187,13 @@ _DDG_URL = "https://api.duckduckgo.com/"
             "description": "Termenul sau întrebarea de căutat.",
         }
     },
-    max_linii=15,
+    max_linii=30,
 )
 def cauta_web(interogare: str):
-    """Caută un instant answer pe DuckDuckGo pentru interogarea dată."""
+    """Caută pe Google (prin Gemini), apoi pe DuckDuckGo dacă nu reușește."""
+    rezultat = _cauta_google(interogare)
+    if rezultat:
+        return rezultat
     try:
         raspuns = requests.get(
             _DDG_URL,
