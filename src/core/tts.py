@@ -36,11 +36,14 @@ import subprocess
 import time
 
 from dotenv import load_dotenv
+from pathlib import Path
 
 load_dotenv()
 
 PIPER_BINARY = os.getenv("PIPER_BINARY", "piper")
-PIPER_MODEL = os.getenv("PIPER_MODEL", "voci_piper/ro_RO-mihai-medium.onnx")
+# Căile relative se rezolvă față de rădăcina repo-ului, nu față de directorul curent
+_RADACINA = Path(__file__).resolve().parents[2]
+PIPER_MODEL = str(_RADACINA / os.getenv("PIPER_MODEL", "voci_piper/ro_RO-mihai-medium.onnx"))
 TTS_SINK_ENV = os.getenv("TTS_SINK", "").strip() or None
 
 _stop_event = threading.Event()
