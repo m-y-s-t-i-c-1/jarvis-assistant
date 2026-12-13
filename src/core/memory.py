@@ -172,18 +172,28 @@ class ManagerMemorie:
                     # maximă, ca să nu fie degradate/șterse prematur de
                     # consolidare.py față de fapte/preferințe obișnuite.
                     relevanta_initiala = 1.0
-                    db.salveaza_memorie(
+                    amintire_id = db.salveaza_memorie(
                         tip=tip,
                         continut=item.strip(),
                         sursa=sesiune_id,
                         relevanta=relevanta_initiala,
                     )
                     salvate += 1
+                    self._indexeaza_in_rag(tip, item.strip(), sesiune_id, amintire_id)
 
         if salvate:
             print(f"[Memorie] {salvate} amintiri noi salvate (filtrare selectivă aplicată).")
 
         return salvate
+
+    @staticmethod
+    def _indexeaza_in_rag(tip: str, continut: str, sesiune_id: str, amintire_id: int) -> None:
+        """Fără asta, o amintire nouă devenea căutabilă semantic abia după repornire/consolidare."""
+        try:
+            from src.core.rag import rag
+            rag.indexeaza_amintire(tip=tip, continut=continut, sursa=sesiune_id, amintire_id=amintire_id)
+        except Exception as e:
+            print(f"[Memorie] Indexarea în RAG a eșuat: {e}")
 
     def incarca_amintiri_relevante(self, limita: int = MAX_AMINTIRI_INJECTATE) -> list[dict]:
         """Returnează cele mai relevante amintiri din DB."""
