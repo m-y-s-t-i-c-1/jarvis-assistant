@@ -472,13 +472,13 @@ def spune(text: str) -> None:
                         capture_output=True,
                         timeout=30,
                     )
-                except FileNotFoundError:
+                except FileNotFoundError as err:
                     raise RuntimeError(
                         f"Binarul Piper nu a fost găsit: '{PIPER_BINARY}'. "
                         f"Pune calea completă în PIPER_BINARY din .env sau adaugă piper în PATH."
-                    )
-                except subprocess.TimeoutExpired:
-                    raise RuntimeError("Piper a depășit limita de timp. Textul e prea lung?")
+                    ) from err
+                except subprocess.TimeoutExpired as err:
+                    raise RuntimeError("Piper a depășit limita de timp. Textul e prea lung?") from err
 
                 if rezultat.returncode != 0:
                     eroare = rezultat.stderr.decode("utf-8", errors="replace").strip()
