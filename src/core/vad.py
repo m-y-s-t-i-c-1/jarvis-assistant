@@ -177,15 +177,18 @@ class DetectorActivitateVocala:
 
 # Instanță globală — modelul se încarcă o singură dată la primul import folosit
 _detector: DetectorActivitateVocala | None = None
+_lock_detector = threading.Lock()  # evită încărcarea dublă a modelului din thread-uri concurente
 
 
 def obtine_detector() -> DetectorActivitateVocala:
     """Returnează instanța globală de VAD, inițializând-o lazy la prima cerere."""
     global _detector
     if _detector is None:
-        print("[Încărcare model Silero-VAD...]")
-        _detector = DetectorActivitateVocala()
-        print("[Model VAD încărcat]")
+        with _lock_detector:
+            if _detector is None:
+                print("[Încărcare model Silero-VAD...]")
+                _detector = DetectorActivitateVocala()
+                print("[Model VAD încărcat]")
     return _detector
 
 

@@ -20,6 +20,7 @@ Rulare:
 import sys
 import os
 import time
+import threading
 import argparse
 import numpy as np
 import sounddevice as sd
@@ -64,15 +65,18 @@ def _cale_model_wake() -> str:
 # ── Model (lazy, o singură dată) ─────────────────────────────────────────────
 
 _model_oww: Model | None = None
+_lock_model_oww = threading.Lock()  # evită încărcarea dublă a modelului din thread-uri concurente
 
 
 def _obtine_model() -> Model:
     global _model_oww
     if _model_oww is None:
-        cale = _cale_model_wake()
-        print(f"[Wake Word] Încărcare model '{MODEL_CHEIE}'...")
-        _model_oww = Model(wakeword_model_paths=[cale])
-        print("[Wake Word] Model încărcat. Ascult după 'Hey Jarvis'...")
+        with _lock_model_oww:
+            if _model_oww is None:
+                cale = _cale_model_wake()
+                print(f"[Wake Word] Încărcare model '{MODEL_CHEIE}'...")
+                _model_oww = Model(wakeword_model_paths=[cale])
+                print("[Wake Word] Model încărcat. Ascult după 'Hey Jarvis'...")
     return _model_oww
 
 

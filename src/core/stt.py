@@ -11,6 +11,7 @@ necesară — descărcarea (prima rulare) durează ceva, rulările următoare
 sunt instant din cache local (~/.cache/huggingface/).
 """
 
+import threading
 import time
 import numpy as np
 from faster_whisper import WhisperModel
@@ -29,19 +30,22 @@ TIP_COMPUTE = "int8"
 LIMBA = "ro"
 
 _model: WhisperModel | None = None
+_lock_model = threading.Lock()  # evită încărcarea dublă a modelului din thread-uri concurente
 
 
 def _obtine_model() -> WhisperModel:
     """Încarcă modelul Whisper lazy, o singură dată, la prima cerere."""
     global _model
     if _model is None:
-        print(f"[Încărcare model Whisper '{DIMENSIUNE_MODEL}' (CPU, int8)...]")
-        _model = WhisperModel(
-            DIMENSIUNE_MODEL,
-            device=TIP_DEVICE,
-            compute_type=TIP_COMPUTE,
-        )
-        print("[Model Whisper încărcat]")
+        with _lock_model:
+            if _model is None:
+                print(f"[Încărcare model Whisper '{DIMENSIUNE_MODEL}' (CPU, int8)...]")
+                _model = WhisperModel(
+                    DIMENSIUNE_MODEL,
+                    device=TIP_DEVICE,
+                    compute_type=TIP_COMPUTE,
+                )
+                print("[Model Whisper încărcat]")
     return _model
 
 
