@@ -152,7 +152,7 @@ def test_comuta_mute_refuza_valori_necunoscute(monkeypatch):
 def test_git_push_remote_gol_foloseste_origin(monkeypatch):
     from src.tools import developer
     vazut = {}
-    monkeypatch.setattr(developer, "_ruleaza_git", lambda args, cale="." : vazut.setdefault("a", args))
+    monkeypatch.setattr(developer, "_ruleaza_git", lambda args, cale=".", timeout=30: vazut.setdefault("a", args))
     developer.git_push(remote="", branch="main")
     assert vazut["a"] == ["push", "origin", "main"]
 

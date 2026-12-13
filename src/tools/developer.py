@@ -218,7 +218,7 @@ def _arg_sigur(valoare: str, nume: str) -> str:
     return valoare
 
 
-def _ruleaza_git(args: list[str], cale_repo: str = ".") -> str:
+def _ruleaza_git(args: list[str], cale_repo: str = ".", timeout: int = 30) -> str:
     """Helper intern — rulează o comandă git și returnează outputul."""
     # FIX: pentru un director inexistent subprocess ridică FileNotFoundError, iar mesajul
     # „Git nu e instalat" îl făcea pe model să-ți ceară să instalezi Git.
@@ -229,8 +229,12 @@ def _ruleaza_git(args: list[str], cale_repo: str = ".") -> str:
             ["git"] + args,
             capture_output=True,
             text=True,
-            timeout=30,
+            timeout=timeout,
             cwd=os.path.abspath(cale_repo),
+            # Fără terminal: altfel un push fără credențiale cere parola direct pe /dev/tty și se
+            # amestecă cu input()-ul lui Jarvis (sau blochează până la timeout). Eșuează imediat.
+            stdin=subprocess.DEVNULL,
+            env={**os.environ, "GIT_TERMINAL_PROMPT": "0", "GIT_EDITOR": "true"},
         )
         output = rezultat.stdout.strip()
         eroare = rezultat.stderr.strip()
@@ -424,7 +428,8 @@ def git_push(remote: str = "origin", branch: str = "", cale_repo: str = "."):
     args = ["push", _arg_sigur((remote or "").strip() or "origin", "remote")]
     if branch:
         args.append(_arg_sigur(branch, "branch"))
-    return _ruleaza_git(args, cale_repo)
+    # Un push poate dura peste 30 s (repo mare / rețea lentă); întreruperea lui la jumătate e mai rea.
+    return _ruleaza_git(args, cale_repo, timeout=120)
 
 
 @unealta(
