@@ -236,14 +236,16 @@ class RAGManager:
 
     # ── Căutare ───────────────────────────────────────────────────────────────
 
-    def cauta(self, interogare: str, n: int = N_REZULTATE_DEFAULT) -> list[dict]:
+    def cauta(self, interogare: str, n: int = N_REZULTATE_DEFAULT,
+              exclude_sesiune: str | None = None) -> list[dict]:
         """
         Caută semantic în ambele colecții (conversații + amintiri)
         și returnează cele mai relevante rezultate.
 
         Parametri:
             interogare: textul de căutat (semantic, nu exact)
-            n:          numărul de rezultate per colecție
+            n:          numărul maxim de rezultate
+            exclude_sesiune: sesiunea ale cărei mesaje nu sunt căutate
 
         Returnează:
             Listă de dicționare cu 'text', 'tip', 'scor', 'metadata'
@@ -281,6 +283,8 @@ class RAGManager:
                 res_conv = self._col_conversatii.query(
                     query_texts=[interogare],
                     n_results=min(n, self._col_conversatii.count()),
+                    # filtrat la interogare, ca sesiunea curentă să nu ocupe locurile
+                    where={"sesiune_id": {"$ne": exclude_sesiune}} if exclude_sesiune else None,
                 )
                 for doc, meta, dist in zip(
                     res_conv["documents"][0],
