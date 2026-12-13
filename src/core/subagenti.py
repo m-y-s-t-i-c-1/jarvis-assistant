@@ -29,13 +29,13 @@ cu vedere.py), independentă de rotația din main.py.
 
 import os
 import re
-import itertools
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 
 from src.core.agent import agent_loop
 from src.core.config import personalizeaza
+from src.core.rotatie import RotatieSigura
 
 load_dotenv()
 
@@ -46,7 +46,7 @@ _gemini_chei = [
 ]
 _gemini_chei = [k for k in _gemini_chei if k]
 _clienti_subagenti = [genai.Client(api_key=k) for k in _gemini_chei] if _gemini_chei else []
-_rotatie_subagenti = itertools.cycle(_clienti_subagenti) if _clienti_subagenti else None
+_rotatie_subagenti = RotatieSigura(_clienti_subagenti) if _clienti_subagenti else None
 
 MODEL_SUBAGENTI = "gemini-3.6-flash"
 

@@ -2,7 +2,6 @@ import os
 import re
 import time
 import queue
-import itertools
 import threading
 from dotenv import load_dotenv
 from google import genai
@@ -24,6 +23,7 @@ from src.core.monitor_ecran import porneste_monitorizare_ecran
 from src.core.monitor_log import porneste_monitorizare_log
 from src.tools.vedere import analizeaza_ecran_complet
 from src.core.tts import spune
+from src.core.rotatie import RotatieSigura
 from src.core.stare_conversatie import conversatie_activa, lock_istoric
 from src.core.context_rag import prompt_pentru_tura
 from src.core.llm_provider import (
@@ -48,30 +48,8 @@ if not _gemini_chei:
 _gemini_clienti = [genai.Client(api_key=k) for k in _gemini_chei]
 
 
-class _RotatieSigura:
-    """
-    Iterator ciclic thread-safe peste clienții Gemini. Obiectul acesta e
-    pasat și modulelor vocale (wake_word / audio_loop), care îl apelează
-    cu next() din alte thread-uri — itertools.cycle nu e garantat sigur
-    la acces concurent.
-    """
-
-    def __init__(self, elemente):
-        elemente = list(elemente)
-        self._n = len(elemente)
-        self._ciclu = itertools.cycle(elemente)
-        self._lock = threading.Lock()
-
-    def __len__(self):
-        # Folosit de modulele vocale ca să știe câte chei să încerce înainte să renunțe.
-        return self._n
-
-    def __iter__(self):
-        return self
-
-    def __next__(self):
-        with self._lock:
-            return next(self._ciclu)
+# Rotația e thread-safe (vezi src/core/rotatie.py): next() e apelat și din thread-uri vocale/de fundal.
+_RotatieSigura = RotatieSigura
 
 
 _gemini_rotatie = _RotatieSigura(_gemini_clienti)

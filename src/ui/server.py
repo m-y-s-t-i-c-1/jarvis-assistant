@@ -13,7 +13,6 @@ import os
 import json
 import asyncio
 import time
-import itertools
 import re
 import threading
 from pathlib import Path
@@ -30,6 +29,7 @@ load_dotenv()
 from src import tools  # noqa: F401
 from src.core.agent import agent_loop
 from src.core.database import db
+from src.core.rotatie import RotatieSigura
 from src.core.config import UTILIZATOR, personalizeaza
 from src.core import reflex
 from src.core.memory import memorie
@@ -52,7 +52,7 @@ _gemini_chei = [
 ]
 _gemini_chei    = [k for k in _gemini_chei if k]
 _gemini_clienti = [genai.Client(api_key=k) for k in _gemini_chei]
-_gemini_rotatie = itertools.cycle(_gemini_clienti)
+_gemini_rotatie = RotatieSigura(_gemini_clienti)
 
 GEMINI_MODEL   = "gemini-3.6-flash"
 

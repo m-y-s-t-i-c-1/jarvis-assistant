@@ -18,11 +18,11 @@ dovedit greșite de mai multe ori):
 import os
 import time
 import base64
-import itertools
 import json
 import requests
 from typing import Any
 from dotenv import load_dotenv
+from src.core.rotatie import RotatieSigura
 
 load_dotenv()
 
@@ -112,7 +112,7 @@ for i in range(_nr_intrari_pool):
     })
 
 _nvidia_rotatie_conversatie = (
-    itertools.cycle(_pool_conversatie) if _pool_conversatie else None
+    RotatieSigura(_pool_conversatie) if _pool_conversatie else None
 )
 _NVIDIA_MODEL_CONVERSATIE_DEFAULT = os.getenv(
     "NVIDIA_MODEL_CONVERSATIE", "nvidia/llama-3.3-nemotron-super-49b-v1.5"

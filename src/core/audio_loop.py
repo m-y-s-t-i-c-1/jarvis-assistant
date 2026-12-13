@@ -35,7 +35,6 @@ import re
 import time
 import threading
 import traceback
-import itertools
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
@@ -46,6 +45,7 @@ from src.core.tts import spune
 from src.core.barge_in import vorbeste_cu_intrerupere
 from src.core.agent import agent_loop_streaming, _PATTERN_SFARSIT_PROPOZITIE
 from src.core.router import clasifica, este_raspuns_scurt_de_continuare
+from src.core.rotatie import RotatieSigura
 from src.core.stare_conversatie import conversatie_activa, lock_istoric
 from src.core.context_manager import proceseaza as proceseaza_context, MAX_MESAJE_CONTEXT
 from src.core.persistenta_tura import salveaza_tura
@@ -97,23 +97,7 @@ def _obtine_client_gemini():
     return _RotatieClienti(clienti)
 
 
-class _RotatieClienti:
-    """Iterator ciclic peste clienți, cu __len__ (câte chei avem) și lock pentru thread-uri."""
-
-    def __init__(self, clienti):
-        self._n = len(clienti)
-        self._ciclu = itertools.cycle(clienti)
-        self._lock = threading.Lock()
-
-    def __len__(self):
-        return self._n
-
-    def __iter__(self):
-        return self
-
-    def __next__(self):
-        with self._lock:
-            return next(self._ciclu)
+_RotatieClienti = RotatieSigura  # alias păstrat pentru compatibilitate
 
 
 # Câte secunde de inactivitate (fără vorbire utilă) până revenim la ascultarea pasivă („Hey Jarvis").
