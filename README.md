@@ -30,13 +30,13 @@ Rulează local; textul trece prin API-uri cu nivel gratuit (Gemini în primul r�
 git clone https://github.com/m-y-s-t-i-c-1/jarvis-assistant.git
 cd jarvis-assistant
 python -m venv .venv && source .venv/bin/activate
-pip install -r requirements.txt
+pip install -r requirements.txt -c constraints.txt
 cp .env.example .env                       # completează cel puțin GEMINI_API_KEY
 cp config/jarvis.example.toml config/jarvis.toml   # opțional: nume, oraș, fus orar
 ```
 
-`requirements.txt` listează dependențele grele (torch, chromadb, faster-whisper) fără versiuni fixate.
-După ce ai un mediu care funcționează, poți să-l blochezi cu `pip freeze > requirements.lock`.
+`requirements.txt` listează doar dependențele directe; `constraints.txt` fixează versiunile verificate ale celor ușoare.
+Dependențele grele (torch, chromadb, faster-whisper) nu sunt fixate: după ce ai un mediu care funcționează, poți să-l blochezi cu `pip freeze > requirements.lock`.
 
 ## Configurare
 
