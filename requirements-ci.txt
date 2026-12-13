@@ -1,5 +1,5 @@
-# Setul minim pentru testele din CI (fără torch, chromadb, audio): testele care au nevoie de ele
-# se sar singure. Pentru rulare completă folosește requirements.txt.
+# Setul minim pentru testele din CI (fără torch și audio): testele care au nevoie de ele se sar singure.
+# chromadb e inclus ca să se poată importa server.py (testele de confirmare prin WebSocket). Pentru rulare completă folosește requirements.txt.
 google-genai
 python-dotenv
 requests
@@ -11,3 +11,4 @@ ruff
 fastapi
 httpx
 uvicorn
+chromadb
