@@ -25,6 +25,10 @@ from dataclasses import dataclass, field
 from enum import Enum
 
 
+# Câte caractere păstrăm din finalul stdout/stderr la un job eșuat (sub limita de 8000 din registry).
+_MAX_CHARS_EROARE = 2000
+
+
 class StatusJob(Enum):
     IN_DESFASURARE = "în desfășurare"
     TERMINAT = "terminat"
@@ -90,7 +94,14 @@ class JobManager:
                     job.rezultat = rezultat.stdout.strip() or "Comandă executată cu succes."
                 else:
                     job.status = StatusJob.EROARE
-                    job.rezultat = rezultat.stderr.strip() or "Comandă eșuată."
+                    # FIX: se păstra doar stderr, dar pytest, tsc etc. scriu erorile pe stdout.
+                    # Păstrăm finalul fiecăruia: acolo apar de obicei eroarea și sumarul.
+                    iesire = "\n".join(
+                        text.strip()[-_MAX_CHARS_EROARE:]
+                        for text in (rezultat.stdout, rezultat.stderr)
+                        if text.strip()
+                    )
+                    job.rezultat = f"Comandă eșuată (cod de ieșire {rezultat.returncode}).\n{iesire}".strip()
 
         except subprocess.TimeoutExpired:
             with self._lock:

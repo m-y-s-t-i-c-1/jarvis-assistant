@@ -106,8 +106,10 @@ def _anunta_job_ui(job) -> None:
     if _loop_principal is None:
         return  # niciun client nu s-a conectat încă
     stare = "s-a terminat" if job.status.name == "TERMINAT" else "a eșuat"
+    # la eșec, eroarea e de obicei la final
+    fragment = job.rezultat[:500] if job.status.name == "TERMINAT" else job.rezultat[-500:]
     asyncio.run_coroutine_threadsafe(
-        broadcast({"tip": "notificare", "text": f"Jobul „{job.descriere}” {stare}.\n\n{job.rezultat[:500]}"}),
+        broadcast({"tip": "notificare", "text": f"Jobul „{job.descriere}” {stare}.\n\n{fragment}"}),
         _loop_principal,
     )
 
