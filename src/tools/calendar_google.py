@@ -188,7 +188,7 @@ def evenimente_viitoare(numar: int = 10, zi: str = ""):
                          singleEvents=True, orderBy="startTime")
 
         # FIX: nu se putea cere „azi"/„mâine" — se luau doar următoarele N evenimente.
-        zi_n = (zi or "").strip().lower().replace("â", "a")
+        zi_n = (zi or "").strip().lower().replace("â", "a").replace("ă", "a")
         if zi_n:
             try:
                 from zoneinfo import ZoneInfo
@@ -196,7 +196,7 @@ def evenimente_viitoare(numar: int = 10, zi: str = ""):
             except Exception:
                 tz = datetime.timezone.utc
             azi = datetime.datetime.now(tz).date()
-            if zi_n == "azi":
+            if zi_n in ("azi", "astazi"):
                 data_zi = azi
             elif zi_n == "maine":
                 data_zi = azi + datetime.timedelta(days=1)
@@ -214,6 +214,10 @@ def evenimente_viitoare(numar: int = 10, zi: str = ""):
         evenimente = rezultat.get("items", [])
 
         if not evenimente:
+            if zi_n:
+                if data_zi == azi:
+                    return "Nu mai ai niciun eveniment azi."
+                return f"Nu ai niciun eveniment pe {data_zi:%d.%m.%Y}."
             return "Nu ai niciun eveniment viitor în calendar."
 
         linii = []

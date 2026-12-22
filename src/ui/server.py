@@ -271,11 +271,28 @@ def _ruleaza_agent_blocat(mesaj_user: str) -> str:
 
 @app.get("/", response_class=HTMLResponse)
 async def index():
-    """UI web principal — versiunea mare pentru browser."""
-    html_path = UI_DIR / "index.html"
+    """UI web principal — interfața J.A.R.V.I.S. v2."""
+    html_path = UI_DIR / "index_v2.html"
+    if not html_path.exists():
+        html_path = UI_DIR / "index.html"
     if html_path.exists():
         return FileResponse(html_path)
-    return HTMLResponse("<h1>UI lipsă — pune index.html în src/ui/static/</h1>")
+    return HTMLResponse("<h1>UI lipsă — pune index_v2.html în src/ui/static/</h1>")
+
+
+@app.get("/manifest.json")
+async def manifest():
+    return FileResponse(UI_DIR / "manifest.json", media_type="application/manifest+json")
+
+
+@app.get("/icon.svg")
+async def icon():
+    return FileResponse(UI_DIR / "icon.svg", media_type="image/svg+xml")
+
+
+@app.get("/sw.js")
+async def service_worker():
+    return FileResponse(UI_DIR / "sw.js", media_type="application/javascript")
 
 
 @app.get("/desktop", response_class=HTMLResponse)
