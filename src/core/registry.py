@@ -47,6 +47,9 @@ def _trunchează_output(text: str, max_linii: int | None) -> str:
     if not isinstance(text, str):
         return text
 
+    # Numărăm liniile originale înainte de trunchierea pe caractere
+    total_original = len(text.splitlines())
+
     # Aplicăm mai întâi limita globală de caractere
     if len(text) > LIMITA_GLOBALA_CHARS:
         text = text[:LIMITA_GLOBALA_CHARS]
@@ -60,7 +63,6 @@ def _trunchează_output(text: str, max_linii: int | None) -> str:
         # +1 pentru header
         header = linii[0]
         date = linii[1:max_linii + 1]
-        total_original = len(linii)
         text = "\n".join([header] + date)
         text += f"\n[... truncheat: afișate {max_linii} din {total_original} linii]"
     elif truncheat_chars:
