@@ -114,10 +114,12 @@ class ConsolidareMemorie:
         id_uri_sterse = set()
 
         for i, a1 in enumerate(amintiri):
-            if a1["id"] in id_uri_sterse:
+            if a1["id"] in id_uri_sterse or a1.get("tip") in TIPURI_FARA_DEGRADARE:
                 continue
 
-            rezultate = rag.cauta(a1["continut"], n=5)
+            rezultate = rag.cauta_amintiri(a1["continut"], n=5) if hasattr(rag, "cauta_amintiri") else [
+                r for r in rag.cauta(a1["continut"], n=10) if r["sursa"] == "amintiri"
+            ]
 
             for r in rezultate:
                 if r["scor"] >= PRAG_DUPLICAT and r["sursa"] == "amintiri":
@@ -127,6 +129,7 @@ class ConsolidareMemorie:
                             if (
                                 a2["id"] != a1["id"]
                                 and a2["id"] not in id_uri_sterse
+                                and a2.get("tip") not in TIPURI_FARA_DEGRADARE
                                 and a2["continut"] == r["text"]
                             ):
                                 # Păstrăm pe cea cu relevanță mai mare
