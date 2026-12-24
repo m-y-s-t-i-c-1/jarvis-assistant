@@ -109,9 +109,11 @@ def muta_mouse(x: int, y: int, durata: float = 0.3):
 def click_la_pozitie(x: int, y: int, tip: str = "stanga"):
     """Mută mouse-ul la (x, y) și execută click-ul cerut."""
     try:
+        tip = tip.lower().strip()
+        if tip not in {"stanga", "dreapta", "dublu"}:
+            return f"Eroare: tip de click invalid '{tip}'. Valori permise: stanga, dreapta, dublu."
         _cere_pyautogui()
         pyautogui.moveTo(int(x), int(y), duration=0.2)
-        tip = tip.lower().strip()
         if tip == "dreapta":
             pyautogui.rightClick()
         elif tip == "dublu":
