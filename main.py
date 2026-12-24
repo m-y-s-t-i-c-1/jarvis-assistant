@@ -285,7 +285,7 @@ def _asigura_raspuns_in_istoric(istoric: list, text: str) -> None:
     ceilalți provideri. Dacă ultimul element nu e deja un răspuns "model",
     îl adăugăm.
     """
-    if not text:
+    if not text or isinstance(text, RaspunsAvarie):
         return
     if istoric and getattr(istoric[-1], "role", None) == "model":
         return
@@ -441,8 +441,9 @@ def bucla_text(istoric: list, sesiune_id: str, system_prompt: str):
 
             print("Jarvis:", raspuns_text)
 
-            # Un mesaj de avarie nu e un răspuns: nu salvăm tura și nu extragem amintiri
+            # Un mesaj de avarie nu e un răspuns: anulăm tura din istoric și nu salvăm/extragem amintiri
             if isinstance(raspuns_text, RaspunsAvarie):
+                _anuleaza_tura(istoric, mesaj_curent)
                 continue
 
             # Salvare în DB + RAG — o eroare aici nu trebuie să oprească chatul
