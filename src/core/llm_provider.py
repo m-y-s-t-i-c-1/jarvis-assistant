@@ -230,9 +230,18 @@ def _apel_chat_openai(
         if stream:
             headers["Accept"] = "text/event-stream"
             raspuns = requests.post(f"{base_url}/chat/completions", headers=headers, json=payload, timeout=timeout, stream=True)
-            raspuns.raise_for_status()
+            try:
+                raspuns.raise_for_status()
+            except Exception:
+                raspuns.close()
+                raise
             print(f"[TIMP] NVIDIA '{model}' — până la primul byte (streaming): {time.perf_counter() - _start:.2f}s")
-            return raspuns.iter_lines()
+            def _iter_cu_inchidere():
+                try:
+                    yield from raspuns.iter_lines()
+                finally:
+                    raspuns.close()
+            return _iter_cu_inchidere()
         else:
             raspuns = requests.post(f"{base_url}/chat/completions", headers=headers, json=payload, timeout=timeout)
             raspuns.raise_for_status()
@@ -308,6 +317,12 @@ def _proceseaza_stream(stream_generator) -> str:
                 continue
     except Exception as e:
         print(f"[NVIDIA] Eroare în stream: {e}")
+    finally:
+        if hasattr(stream_generator, "close"):
+            try:
+                stream_generator.close()
+            except Exception:
+                pass
 
     if reasoning_final:
         print(f"[NVIDIA] Reasoning capturat ({len(''.join(reasoning_final))} caractere)")
