@@ -115,3 +115,30 @@ def test_click_la_pozitie_respinge_tip_invalid(tip_invalid):
 
     assert "Eroare" in rez
     mock_gui.assert_not_called()
+
+
+def test_confirma_prin_ws_revine_repede_cand_nu_mai_sunt_clienti(monkeypatch):
+    """#2: _confirma_prin_ws nu așteaptă 60s dacă conexiuni_active devine gol."""
+    import asyncio
+    import time
+    from src.ui import server
+
+    monkeypatch.setattr(server, "_loop_principal", object())
+    monkeypatch.setattr(server, "conexiuni_active", {object()})
+    monkeypatch.setattr(server, "TIMEOUT_CONFIRMARE", 60)
+
+    def _fake_run_coro(coro, loop):
+        coro.close()
+        server.conexiuni_active.clear()
+        fut = MagicMock()
+        fut.result.return_value = None
+        return fut
+
+    monkeypatch.setattr(asyncio, "run_coroutine_threadsafe", _fake_run_coro)
+
+    t0 = time.monotonic()
+    rez = server._confirma_prin_ws("git_push", {"branch": "main"})
+    durata = time.monotonic() - t0
+
+    assert rez is False
+    assert durata < 3.0

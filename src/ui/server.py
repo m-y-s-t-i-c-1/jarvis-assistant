@@ -203,9 +203,14 @@ def _confirma_prin_ws(nume_functie: str, argumente: dict) -> bool:
             }),
             _loop_principal,
         ).result(timeout=5)
-        if not intrare["event"].wait(TIMEOUT_CONFIRMARE):
-            print(f"[Securitate] Confirmare expirată pentru '{nume_functie}' — acțiune refuzată.")
-            return False
+        termen = time.monotonic() + TIMEOUT_CONFIRMARE
+        while not intrare["event"].wait(1.0):
+            if not conexiuni_active:
+                print(f"[Securitate] Clientul UI s-a deconectat în timpul confirmării pentru '{nume_functie}' — acțiune refuzată.")
+                return False
+            if time.monotonic() >= termen:
+                print(f"[Securitate] Confirmare expirată pentru '{nume_functie}' — acțiune refuzată.")
+                return False
         return bool(intrare["aprobat"])
     except Exception as e:
         print(f"[Securitate] Confirmarea din UI a eșuat ({e}) — acțiune refuzată.")
