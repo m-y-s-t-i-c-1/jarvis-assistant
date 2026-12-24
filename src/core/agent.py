@@ -502,7 +502,7 @@ def agent_loop_streaming(
             for parte in continut.parts:
                 if parte.function_call:
                     apeluri_functii.append(parte.function_call)
-                elif parte.text:
+                elif parte.text and not getattr(parte, "thought", None):
                     buffer_text += parte.text
                     text_complet += parte.text
 
