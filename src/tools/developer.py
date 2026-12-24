@@ -225,10 +225,16 @@ def _branch_sigur(valoare: str) -> str:
     special unor valori care nu încep cu '-': '+main' (force push), ':main' (șterge branch-ul remote),
     '.' (la checkout: aruncă modificările necomise).
     """
+    if not valoare:
+        raise ValueError("Valoare invalidă pentru 'branch': nu poate fi goală.")
     _arg_sigur(valoare, "branch")
-    if valoare.startswith("+") or subprocess.run(
-        ["git", "check-ref-format", f"refs/heads/{valoare}"], capture_output=True
-    ).returncode != 0:
+    try:
+        ref_ok = subprocess.run(
+            ["git", "check-ref-format", f"refs/heads/{valoare}"], capture_output=True
+        ).returncode == 0
+    except FileNotFoundError:
+        raise ValueError("Comanda 'git' nu este instalată sau nu se află în PATH.")
+    if valoare.startswith("+") or not ref_ok:
         raise ValueError(f"Nume de branch invalid: '{valoare}'.")
     return valoare
 
@@ -396,7 +402,11 @@ def git_checkout(branch: str, creeaza_nou: str = "nu", cale_repo: str = "."):
 )
 def git_add(fisiere: str = ".", cale_repo: str = "."):
     # FIX: \"a.py b.py\" era trimis ca UN singur pathspec -> \"did not match any files\"
-    cai = [_arg_sigur(f, "fisiere") for f in shlex.split(fisiere or ".")] or ["."]
+    try:
+        parti = shlex.split(fisiere or ".")
+    except ValueError as e:
+        return f"Eroare la parsarea numelor de fișiere: {e}"
+    cai = [_arg_sigur(f, "fisiere") for f in parti] or ["."]
     return _ruleaza_git(["add", "--", *cai], cale_repo)
 
 
@@ -450,8 +460,9 @@ def git_commit(mesaj: str, cale_repo: str = "."):
 def git_push(remote: str = "origin", branch: str = "", cale_repo: str = "."):
     # FIX: parametrul opțional vine uneori ca șir gol -> `git push ""` eșua.
     args = ["push", _remote_sigur((remote or "").strip() or "origin")]
-    if branch:
-        args.append(_branch_sigur(branch))
+    branch_curat = (branch or "").strip()
+    if branch_curat:
+        args.append(_branch_sigur(branch_curat))
     # Un push poate dura peste 30 s (repo mare / rețea lentă); întreruperea lui la jumătate e mai rea.
     return _ruleaza_git(args, cale_repo, timeout=120)
 
