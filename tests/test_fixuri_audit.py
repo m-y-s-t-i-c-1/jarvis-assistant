@@ -1,0 +1,114 @@
+"""Teste de regresie pentru bugurile din audit (#3, #4, #5, #6, #28)."""
+from types import SimpleNamespace
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+from src.core.avarie import RaspunsAvarie
+
+
+def test_agent_streaming_ignora_partile_thought():
+    """#3: agent_loop_streaming nu trimite părțile cu thought=True la TTS sau în text_complet."""
+    from src.core.agent import agent_loop_streaming
+
+    chunk = SimpleNamespace(
+        candidates=[
+            SimpleNamespace(
+                content=SimpleNamespace(
+                    parts=[
+                        SimpleNamespace(text="Gând intern secret.", function_call=None, thought=True),
+                        SimpleNamespace(text="Răspuns real.", function_call=None, thought=False),
+                    ]
+                )
+            )
+        ]
+    )
+    client = MagicMock()
+    client.models.generate_content_stream.return_value = [chunk]
+
+    rostite = []
+    istoric = [SimpleNamespace(role="user", parts=[SimpleNamespace(text="salut", function_call=None)])]
+    rezultat = agent_loop_streaming(client, "gemini-test", "sys", istoric, la_propozitie_gata=rostite.append)
+
+    assert "Gând intern" not in rezultat
+    assert "Răspuns real." in rezultat
+    assert all("Gând intern" not in p for p in rostite)
+
+
+def test_asigura_raspuns_in_istoric_ignora_avarie():
+    """#4: RaspunsAvarie nu trebuie adăugat ca tură model în istoric."""
+    import importlib
+    import main as main_mod
+
+    istoric = [SimpleNamespace(role="user", parts=[SimpleNamespace(text="salut")])]
+    main_mod._asigura_raspuns_in_istoric(istoric, RaspunsAvarie("Eroare temporară"))
+    assert len(istoric) == 1
+    assert istoric[-1].role == "user"
+
+    main_mod._asigura_raspuns_in_istoric(istoric, "Răspuns valid")
+    assert len(istoric) == 2
+    assert istoric[-1].role == "model"
+
+
+def test_parts_none_nu_arunca_typeerror():
+    """#5: Content cu parts=None nu crapă în _istoric_la_mesaje_openai și _mesaje_la_text."""
+    from src.core.llm_provider import _istoric_la_mesaje_openai
+    from src.core.context_manager import _mesaje_la_text
+
+    istoric = [
+        SimpleNamespace(role="user", parts=None),
+        SimpleNamespace(role="model", parts=[SimpleNamespace(text="bună")]),
+    ]
+    mesaje = _istoric_la_mesaje_openai(istoric, "sys")
+    assert mesaje == [
+        {"role": "system", "content": "sys"},
+        {"role": "assistant", "content": "bună"},
+    ]
+
+    text = _mesaje_la_text(istoric)
+    assert "bună" in text
+
+
+def test_consolidare_protejeaza_id_pastrat_si_tipuri_protejate():
+    """#6: id-urile al căror text apare în consolidate și TIPURI_FARA_DEGRADARE nu sunt șterse."""
+    from src.core.consolidare import ConsolidareMemorie
+
+    existente = [
+        {"id": 1, "tip": "fapt", "continut": "Text păstrat exact", "relevanta": 0.8},
+        {"id": 2, "tip": "eroare_rezolvata", "continut": "Soluție importantă", "relevanta": 1.0},
+        {"id": 3, "tip": "fapt", "continut": "Text redundant de șters", "relevanta": 0.5},
+    ]
+    sterse = []
+    date_ai = {
+        "consolidate": [{"tip": "fapt", "continut": "Text păstrat exact", "relevanta": 0.9}],
+        "de_sters": [1, 2, 3],
+        "_ids_prompt": {1, 2, 3},
+        "observatii": "test",
+    }
+
+    c = ConsolidareMemorie()
+    with (
+        patch.object(c, "_deduplicare_rapida", return_value=0),
+        patch.object(c, "_ajusteaza_relevanta", return_value=0),
+        patch.object(c, "_consolidare_cu_ai", return_value=date_ai),
+        patch.object(c, "_sterge", side_effect=sterse.append),
+        patch("src.core.consolidare.db") as mock_db,
+        patch("src.core.consolidare.rag") as mock_rag,
+    ):
+        mock_db.cauta_memorie.return_value = existente
+        mock_rag.statistici.return_value = {}
+        c._ruleaza_ciclu(client=MagicMock(), model="gemini-test")
+
+    assert sterse == [3]
+
+
+@pytest.mark.parametrize("tip_invalid", ["mijloc", "triple", "abc", ""])
+def test_click_la_pozitie_respinge_tip_invalid(tip_invalid):
+    """#28: click_la_pozitie returnează eroare la tip invalid și nu execută click stânga."""
+    from src.tools import control_ecran
+
+    with patch.object(control_ecran, "_cere_pyautogui") as mock_gui:
+        rez = control_ecran.click_la_pozitie(10, 20, tip=tip_invalid)
+
+    assert "Eroare" in rez
+    mock_gui.assert_not_called()
