@@ -62,7 +62,6 @@ _player_lock = threading.Lock()
 # moare), cădem AUTOMAT pe metoda veche (subprocess.run per propoziție,
 # dovedită stabilă) — niciodată nu rămânem blocați din cauza asta.
 _piper_persistent_proc: subprocess.Popen | None = None
-_piper_persistent_lock = threading.Lock()
 _piper_persistent_dezactivat = False  # odată dezactivat (eșecuri repetate), rămâne așa toată sesiunea
 _ESECURI_CONSECUTIVE_MAX = 3
 _esecuri_consecutive = 0
