@@ -24,7 +24,7 @@ def test_agent_streaming_ignora_partile_thought():
         ]
     )
     client = MagicMock()
-    client.models.generate_content_stream.return_value = [chunk]
+    client.chats.create.return_value.send_message_stream.return_value = [chunk]
 
     rostite = []
     istoric = [SimpleNamespace(role="user", parts=[SimpleNamespace(text="salut", function_call=None)])]
@@ -35,9 +35,12 @@ def test_agent_streaming_ignora_partile_thought():
     assert all("Gând intern" not in p for p in rostite)
 
 
-def test_asigura_raspuns_in_istoric_ignora_avarie():
+def test_asigura_raspuns_in_istoric_ignora_avarie(monkeypatch):
     """#4: RaspunsAvarie nu trebuie adăugat ca tură model în istoric."""
-    import importlib
+    import sys
+    import types as _t
+    monkeypatch.setenv("GEMINI_API_KEY", "test")
+    monkeypatch.setitem(sys.modules, "groq", _t.SimpleNamespace(Groq=lambda **k: None))
     import main as main_mod
 
     istoric = [SimpleNamespace(role="user", parts=[SimpleNamespace(text="salut")])]
