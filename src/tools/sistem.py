@@ -35,7 +35,10 @@ def _alege_aplicatie(alias: str):
     """(argumente de lansare sau None, lista de binare încercate). Configurarea explicită are prioritate."""
     configurat = valoare("aplicatii", alias, "", env=f"JARVIS_APP_{alias.upper()}")
     if configurat:
-        argumente = shlex.split(configurat)
+        try:
+            argumente = shlex.split(configurat)
+        except ValueError:
+            return None, [configurat]
         return (argumente if argumente and shutil.which(argumente[0]) else None), [configurat]
     candidati = ALIAS_APLICATII[alias]
     for c in candidati:
