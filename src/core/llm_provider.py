@@ -253,8 +253,9 @@ def _apel_chat_openai(
     except requests.exceptions.HTTPError as e:
         print(f"[NVIDIA] HTTP {e.response.status_code} pentru '{model}': {e.response.text[:200]}")
         if e.response.status_code == 410:
-            _modele_nvidia_retrase.add(model)
-            print(f"[NVIDIA] Model '{model}' marcat ca RETRAS — va fi sărit automat de acum înainte.")
+            if "nvidia.com" in base_url:
+                _modele_nvidia_retrase.add(model)
+                print(f"[NVIDIA] Model '{model}' marcat ca RETRAS — va fi sărit automat de acum înainte.")
             return None
         if e.response.status_code == 429:
             # Limită de rată pe CHEIE, nu pe model — alt model cu aceeași
