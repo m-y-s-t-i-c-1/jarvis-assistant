@@ -102,7 +102,7 @@ class ProfilUtilizator:
         p = self.tot()
 
         bloc = "=== Profil utilizator ===\n"
-        bloc += f"Nume: {UTILIZATOR} | "
+        bloc += f"Nume: {p.get('nume', UTILIZATOR)} | "
         bloc += f"OS: {p.get('os', 'Linux')} | "
         bloc += f"Terminal: {p.get('terminal', 'N/A')} | "
         bloc += f"Editor: {p.get('editor', 'N/A')} | "
