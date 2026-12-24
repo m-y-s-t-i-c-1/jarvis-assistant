@@ -119,27 +119,22 @@ class JobManager:
         """Returnează statusul curent al unui job specific."""
         with self._lock:
             job = self._joburi.get(job_id)
-
-        if job is None:
-            return f"Nu există niciun job cu ID-ul '{job_id}'."
-
-        return (
-            f"Job {job.id} ({job.descriere}): {job.status.value}. "
-            f"{job.rezultat if job.status != StatusJob.IN_DESFASURARE else ''}"
-        )
+            if job is None:
+                return f"Nu există niciun job cu ID-ul '{job_id}'."
+            return (
+                f"Job {job.id} ({job.descriere}): {job.status.value}. "
+                f"{job.rezultat if job.status != StatusJob.IN_DESFASURARE else ''}"
+            )
 
     def toate_joburile(self) -> str:
         """Returnează un sumar al tuturor joburilor (active și terminate)."""
         with self._lock:
-            joburi = list(self._joburi.values())
-
-        if not joburi:
-            return "Niciun job pornit până acum."
-
-        linii = []
-        for job in joburi:
-            linii.append(f"[{job.id}] {job.descriere} — {job.status.value}")
-
+            if not self._joburi:
+                return "Niciun job pornit până acum."
+            linii = [
+                f"[{job.id}] {job.descriere} — {job.status.value}"
+                for job in self._joburi.values()
+            ]
         return "\n".join(linii)
 
     def joburi_neanuntate(self) -> list[Job]:
