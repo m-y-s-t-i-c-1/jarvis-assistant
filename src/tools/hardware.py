@@ -97,8 +97,8 @@ def status_disc(cale: str = "/"):
     cale = (cale or "").strip() or "/"  # FIX: parametrul opțional vine uneori ca șir gol -> „Calea '' nu există"
     try:
         disc = psutil.disk_usage(cale)
-    except FileNotFoundError:
-        return f"Calea '{cale}' nu există."
+    except (FileNotFoundError, PermissionError, OSError) as e:
+        return f"Nu am putut accesa calea '{cale}': {e}"
 
     total_gb = disc.total / (1024 ** 3)
     folosit_gb = disc.used / (1024 ** 3)
@@ -185,9 +185,8 @@ def status_sistem_general():
 )
 def seteaza_volum(procent: int):
     """Setează volumul sink-ului audio implicit, prin pactl."""
-    procent = max(0, min(100, int(procent)))  # clamp în interval valid
-
     try:
+        procent = max(0, min(100, int(procent)))  # clamp în interval valid
         subprocess.run(
             ["pactl", "set-sink-volume", "@DEFAULT_SINK@", f"{procent}%"],
             capture_output=True,
@@ -359,6 +358,8 @@ def status_luminozitate():
 
         if rezultat.returncode != 0:
             return f"Eroare la citirea luminozității: {rezultat.stderr.strip()}"
+        if rezultat_max.returncode != 0:
+            return f"Eroare la citirea luminozității maxime: {rezultat_max.stderr.strip()}"
 
         curent = int(rezultat.stdout.strip())
         maxim = int(rezultat_max.stdout.strip())
