@@ -32,7 +32,7 @@ from src.core.agent import agent_loop
 from src.core.avarie import RaspunsAvarie
 from src.core.database import db
 from src.core.rotatie import RotatieSigura
-from src.core.config import UTILIZATOR, personalizeaza, GEMINI_MODEL
+from src.core.config import UTILIZATOR, ORAS, personalizeaza, GEMINI_MODEL
 from src.core import reflex
 from src.core.memory import memorie
 from src.core.rag import rag
@@ -59,7 +59,7 @@ _gemini_rotatie = RotatieSigura(_gemini_clienti)
 HOST = os.getenv("JARVIS_HOST", "127.0.0.1")   # 0.0.0.0 doar explicit, via env
 PORT = int(os.getenv("JARVIS_PORT", "8080"))
 _ORIGINI_PERMISE = {
-    f"http://localhost:{PORT}", f"http://127.0.0.1:{PORT}",
+    f"http://localhost:{PORT}", f"http://127.0.0.1:{PORT}", f"http://[::1]:{PORT}",
     *[o.strip() for o in os.getenv("JARVIS_ALLOWED_ORIGINS", "").split(",") if o.strip()],
 }
 ERORI_FALLBACK = (503, 429, 500, 502, 504, 403)  # FIX: lipseau 502 și 504 (existente în main.py)
@@ -309,7 +309,7 @@ async def api_stats():
     """Statistici hardware și memorie pentru dashboard."""
     try:
         import psutil
-        cpu  = psutil.cpu_percent(interval=0.3)
+        cpu  = await asyncio.to_thread(psutil.cpu_percent, 0.3)
         mem  = psutil.virtual_memory()
         disc = psutil.disk_usage("/")
         hardware = {
@@ -329,6 +329,7 @@ async def api_stats():
         "db":         db.statistici(),
         "rag":        rag.statistici(),
         "sesiune_id": sesiune_id,
+        "oras":       ORAS,
     }
 
 
