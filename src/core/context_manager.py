@@ -54,7 +54,7 @@ def _mesaje_la_text(mesaje: list) -> str:
     """Convertește o listă de types.Content în text simplu pentru rezumare."""
     linii = []
     for msg in mesaje:
-        if not hasattr(msg, "parts"):
+        if not getattr(msg, "parts", None):
             continue
         text = " ".join(
             p.text for p in msg.parts
@@ -71,13 +71,13 @@ def _genereaza_rezumat(client, model: str, mesaje: list) -> str:
     Trimite un bloc de mesaje la Gemini și cere un rezumat.
     Folosește același client și model ca agent_loop-ul principal.
     """
-    text_conversatie = _mesaje_la_text(mesaje)
-    if not text_conversatie.strip():
-        return ""
-
-    prompt = PROMPT_REZUMARE.format(conversatie=text_conversatie)
-
     try:
+        text_conversatie = _mesaje_la_text(mesaje)
+        if not text_conversatie.strip():
+            return ""
+
+        prompt = PROMPT_REZUMARE.format(conversatie=text_conversatie)
+
         raspuns = client.models.generate_content(
             model=model,
             contents=[types.Content(

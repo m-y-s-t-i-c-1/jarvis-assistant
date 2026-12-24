@@ -519,7 +519,7 @@ _PROVIDERI_FINALI = [
 def _istoric_la_mesaje_openai(istoric: list, system_prompt: str) -> list[dict]:
     mesaje = [{"role": "system", "content": system_prompt}]
     for continut in istoric:
-        if not hasattr(continut, "parts"): continue
+        if not getattr(continut, "parts", None): continue
         text = " ".join(p.text for p in continut.parts if hasattr(p, "text") and p.text)
         if not text: continue
         rol = "user" if continut.role == "user" else "assistant"
