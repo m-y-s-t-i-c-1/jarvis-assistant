@@ -184,13 +184,9 @@ def vorbeste_cu_intrerupere(text: str, pe_intrerupere=None) -> bool:
         print(f"[EROARE TTS]: {e}")
     finally:
         stop_flag.set()
-        # FĂRĂ timeout: trebuie să știm SIGUR că thread-ul a ieșit din
-        # bucla lui înainte să continuăm la propoziția următoare — altfel
-        # două thread-uri de barge-in pot rula concurent, apelând modelul
-        # VAD partajat în paralel (vezi lock-ul nou din vad.py). Thread-ul
-        # verifică stop_flag după fiecare bloc citit, deci iese rapid
-        # (sub-secundă) — nu există risc real de blocare permanentă aici.
-        thread_ascultare.join()
+        thread_ascultare.join(timeout=3.0)
+        if thread_ascultare.is_alive():
+            print("[Barge-in] Avertisment: thread-ul de ascultare nu s-a oprit în 3s (posibil stream audio blocat).")
 
     if a_intrerupt.is_set():
         if pe_intrerupere:
