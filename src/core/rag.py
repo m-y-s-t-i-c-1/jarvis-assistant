@@ -23,6 +23,7 @@ Utilizare:
 """
 
 import re
+import threading
 from pathlib import Path
 from datetime import datetime
 
@@ -52,6 +53,7 @@ class RAGManager:
         # sentence-transformers/chromadb lipsește, TOATĂ aplicația (main.py,
         # server.py) pica la pornire. Acum RAG-ul se dezactivează elegant:
         # restul lui Jarvis merge, doar fără căutare semantică.
+        self._lock = threading.RLock()
         self._activ = False
         try:
             CHROMA_DIR.mkdir(parents=True, exist_ok=True)
@@ -104,15 +106,16 @@ class RAGManager:
         doc_id = f"{sesiune_id}_{rol}_{datetime.now().timestamp()}"
 
         try:
-            self._col_conversatii.add(
-                documents=[continut],
-                metadatas=[{
-                    "rol": rol,
-                    "sesiune_id": sesiune_id,
-                    "timestamp": datetime.now().isoformat(),
-                }],
-                ids=[doc_id],
-            )
+            with self._lock:
+                self._col_conversatii.add(
+                    documents=[continut],
+                    metadatas=[{
+                        "rol": rol,
+                        "sesiune_id": sesiune_id,
+                        "timestamp": datetime.now().isoformat(),
+                    }],
+                    ids=[doc_id],
+                )
             return doc_id
         except Exception as e:
             print(f"[RAG] Eroare indexare mesaj: {e}")
@@ -140,21 +143,22 @@ class RAGManager:
         doc_id = f"mem_{amintire_id}_{tip}"
 
         try:
-            # Verificăm dacă există deja (evităm duplicate)
-            existente = self._col_amintiri.get(ids=[doc_id])
-            if existente["ids"]:
-                return doc_id  # deja indexat
+            with self._lock:
+                # Verificăm dacă există deja (evităm duplicate)
+                existente = self._col_amintiri.get(ids=[doc_id])
+                if existente["ids"]:
+                    return doc_id  # deja indexat
 
-            self._col_amintiri.add(
-                documents=[continut],
-                metadatas=[{
-                    "tip": tip,
-                    "sursa": sursa,
-                    "amintire_id": int(amintire_id),
-                    "timestamp": datetime.now().isoformat(),
-                }],
-                ids=[doc_id],
-            )
+                self._col_amintiri.add(
+                    documents=[continut],
+                    metadatas=[{
+                        "tip": tip,
+                        "sursa": sursa,
+                        "amintire_id": int(amintire_id),
+                        "timestamp": datetime.now().isoformat(),
+                    }],
+                    ids=[doc_id],
+                )
             return doc_id
         except Exception as e:
             print(f"[RAG] Eroare indexare amintire: {e}")
@@ -162,10 +166,11 @@ class RAGManager:
 
     def _id_uri_amintiri(self) -> list[str]:
         """Toate ID-urile din colecția de amintiri (fără a încărca documentele)."""
-        try:
-            return list(self._col_amintiri.get(include=[])["ids"])
-        except Exception:
-            return list(self._col_amintiri.get()["ids"])
+        with self._lock:
+            try:
+                return list(self._col_amintiri.get(include=[])["ids"])
+            except Exception:
+                return list(self._col_amintiri.get()["ids"])
 
     def sterge_amintire(self, amintire_id: int) -> int:
         """
@@ -177,9 +182,10 @@ class RAGManager:
             return 0
         try:
             prefix = f"mem_{int(amintire_id)}_"
-            de_sters = [i for i in self._id_uri_amintiri() if i.startswith(prefix)]
-            if de_sters:
-                self._col_amintiri.delete(ids=de_sters)
+            with self._lock:
+                de_sters = [i for i in self._id_uri_amintiri() if i.startswith(prefix)]
+                if de_sters:
+                    self._col_amintiri.delete(ids=de_sters)
             return len(de_sters)
         except Exception as e:
             print(f"[RAG] Eroare ștergere amintire {amintire_id}: {e}")
@@ -213,7 +219,8 @@ class RAGManager:
                 orfane.append(doc_id)
         if orfane:
             try:
-                self._col_amintiri.delete(ids=orfane)
+                with self._lock:
+                    self._col_amintiri.delete(ids=orfane)
                 existente -= set(orfane)
             except Exception as e:
                 print(f"[RAG] Eroare la curățarea orfanilor: {e}")
@@ -236,6 +243,35 @@ class RAGManager:
 
     # ── Căutare ───────────────────────────────────────────────────────────────
 
+    def cauta_amintiri(self, interogare: str, n: int = N_REZULTATE_DEFAULT) -> list[dict]:
+        """Caută semantic doar în colecția de amintiri."""
+        if not self._activ:
+            return []
+        rezultate = []
+        try:
+            with self._lock:
+                total = self._col_amintiri.count()
+                if total > 0:
+                    res_amintiri = self._col_amintiri.query(
+                        query_texts=[interogare],
+                        n_results=min(n, total),
+                    )
+                    for doc, meta, dist in zip(
+                        res_amintiri["documents"][0],
+                        res_amintiri["metadatas"][0],
+                        res_amintiri["distances"][0],
+                    ):
+                        rezultate.append({
+                            "text":     doc,
+                            "tip":      meta.get("tip", "amintire"),
+                            "scor":     round(1 - dist, 3),
+                            "metadata": meta,
+                            "sursa":    "amintiri",
+                        })
+        except Exception as e:
+            print(f"[RAG] Eroare căutare amintiri: {e}")
+        return rezultate
+
     def cauta(self, interogare: str, n: int = N_REZULTATE_DEFAULT,
               exclude_sesiune: str | None = None) -> list[dict]:
         """
@@ -253,51 +289,31 @@ class RAGManager:
         if not self._activ:
             return []
 
-        rezultate = []
-
-        # Căutare în amintiri
-        try:
-            if self._col_amintiri.count() > 0:
-                res_amintiri = self._col_amintiri.query(
-                    query_texts=[interogare],
-                    n_results=min(n, self._col_amintiri.count()),
-                )
-                for doc, meta, dist in zip(
-                    res_amintiri["documents"][0],
-                    res_amintiri["metadatas"][0],
-                    res_amintiri["distances"][0],
-                ):
-                    rezultate.append({
-                        "text":     doc,
-                        "tip":      meta.get("tip", "amintire"),
-                        "scor":     round(1 - dist, 3),  # cosine distance → similaritate
-                        "metadata": meta,
-                        "sursa":    "amintiri",
-                    })
-        except Exception as e:
-            print(f"[RAG] Eroare căutare amintiri: {e}")
+        rezultate = self.cauta_amintiri(interogare, n=n)
 
         # Căutare în conversații
         try:
-            if self._col_conversatii.count() > 0:
-                res_conv = self._col_conversatii.query(
-                    query_texts=[interogare],
-                    n_results=min(n, self._col_conversatii.count()),
-                    # filtrat la interogare, ca sesiunea curentă să nu ocupe locurile
-                    where={"sesiune_id": {"$ne": exclude_sesiune}} if exclude_sesiune else None,
-                )
-                for doc, meta, dist in zip(
-                    res_conv["documents"][0],
-                    res_conv["metadatas"][0],
-                    res_conv["distances"][0],
-                ):
-                    rezultate.append({
-                        "text":     doc,
-                        "tip":      f"conversatie_{meta.get('rol', '?')}",
-                        "scor":     round(1 - dist, 3),
-                        "metadata": meta,
-                        "sursa":    "conversatii",
-                    })
+            with self._lock:
+                total_conv = self._col_conversatii.count()
+                if total_conv > 0:
+                    res_conv = self._col_conversatii.query(
+                        query_texts=[interogare],
+                        n_results=min(n, total_conv),
+                        # filtrat la interogare, ca sesiunea curentă să nu ocupe locurile
+                        where={"sesiune_id": {"$ne": exclude_sesiune}} if exclude_sesiune else None,
+                    )
+                    for doc, meta, dist in zip(
+                        res_conv["documents"][0],
+                        res_conv["metadatas"][0],
+                        res_conv["distances"][0],
+                    ):
+                        rezultate.append({
+                            "text":     doc,
+                            "tip":      f"conversatie_{meta.get('rol', '?')}",
+                            "scor":     round(1 - dist, 3),
+                            "metadata": meta,
+                            "sursa":    "conversatii",
+                        })
         except Exception as e:
             print(f"[RAG] Eroare căutare conversații: {e}")
 
@@ -332,12 +348,13 @@ class RAGManager:
                 "cale_chroma":          str(CHROMA_DIR),
                 "activ":                False,
             }
-        return {
-            "conversatii_indexate": self._col_conversatii.count(),
-            "amintiri_indexate":    self._col_amintiri.count(),
-            "cale_chroma":          str(CHROMA_DIR),
-            "activ":                True,
-        }
+        with self._lock:
+            return {
+                "conversatii_indexate": self._col_conversatii.count(),
+                "amintiri_indexate":    self._col_amintiri.count(),
+                "cale_chroma":          str(CHROMA_DIR),
+                "activ":                True,
+            }
 
 
 # ── Instanță globală ──────────────────────────────────────────────────────────
