@@ -274,10 +274,25 @@ class ConsolidareMemorie:
             # FIX: AI-ul repeta adesea amintiri existente neschimbate în
             # "consolidate"; codul le salva ca rânduri NOI la fiecare ciclu
             # (la fiecare 10 mesaje) -> tabela se umfla cu duplicate. Acum
-            # sărim peste orice text deja existent.
+            # sărim peste orice text deja existent, și dacă acel text apare
+            # la un id din "de_sters", scoatem acel id din "de_sters" ca să nu
+            # pierdem amintirea.
+            toate_existente = db.cauta_memorie(limita=1_000_000)
             existente_txt = {
-                a["continut"].strip().lower() for a in db.cauta_memorie(limita=1_000_000)
+                a["continut"].strip().lower() for a in toate_existente
             }
+            id_dupa_text: dict[str, set[int]] = {}
+            tip_dupa_id: dict[int, str] = {}
+            for a_ex in toate_existente:
+                cheie = a_ex["continut"].strip().lower()
+                id_dupa_text.setdefault(cheie, set()).add(a_ex["id"])
+                tip_dupa_id[a_ex["id"]] = a_ex.get("tip", "")
+
+            de_sters_brut = date_ai.get("de_sters") or []
+            if not isinstance(de_sters_brut, list):
+                de_sters_brut = []
+            ids_protejate_consolidate: set[int] = set()
+
             for a in date_ai.get("consolidate") or []:
                 if not isinstance(a, dict):
                     continue
@@ -290,26 +305,33 @@ class ConsolidareMemorie:
                 except (TypeError, ValueError):
                     relevanta = 0.9
 
-                if continut and len(continut) > 10 and continut.lower() not in existente_txt:
-                    db.salveaza_memorie(
-                        tip=tip,
-                        continut=continut,
-                        sursa="consolidare_autonoma",
-                        relevanta=relevanta,
-                    )
-                    existente_txt.add(continut.lower())
-                    rezultat["amintiri_consolidate"] += 1
+                if continut and len(continut) > 10:
+                    cheie = continut.lower()
+                    if cheie not in existente_txt:
+                        db.salveaza_memorie(
+                            tip=tip,
+                            continut=continut,
+                            sursa="consolidare_autonoma",
+                            relevanta=relevanta,
+                        )
+                        existente_txt.add(cheie)
+                        rezultat["amintiri_consolidate"] += 1
+                    elif cheie in id_dupa_text:
+                        ids_protejate_consolidate.update(id_dupa_text[cheie])
 
-            # Ștergem amintirile marcate de AI
-            de_sters = date_ai.get("de_sters") or []
-            if not isinstance(de_sters, list):
-                de_sters = []
+            # Ștergem amintirile marcate de AI (respectând TIPURI_FARA_DEGRADARE
+            # și protejând id-urile al căror text a fost păstrat în "consolidate")
             ids_permise = date_ai.get("_ids_prompt")
-            for id_sters in de_sters:
+            for id_sters in de_sters_brut:
                 try:
-                    if ids_permise is not None and int(id_sters) not in ids_permise:
+                    id_int = int(id_sters)
+                    if ids_permise is not None and id_int not in ids_permise:
                         continue
-                    self._sterge(int(id_sters))
+                    if id_int in ids_protejate_consolidate:
+                        continue
+                    if tip_dupa_id.get(id_int) in TIPURI_FARA_DEGRADARE:
+                        continue
+                    self._sterge(id_int)
                     rezultat["amintiri_sterse_ai"] += 1
                 except Exception as e:
                     print(f"[Consolidare] Ștergerea amintirii {id_sters!r} a eșuat: {e}")
