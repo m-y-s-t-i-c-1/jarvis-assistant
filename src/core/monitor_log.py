@@ -116,7 +116,11 @@ def _urmareste_sursa(comanda: list[str], nume_sursa: str, callback):
 
     # Dacă stdout s-a închis (procesul a murit), verificăm dacă a fost
     # din motive de permisiuni, ca să dăm un mesaj util în loc de tăcere.
-    proces.wait(timeout=2) if proces.poll() is None else None
+    if proces.poll() is None:
+        try:
+            proces.wait(timeout=2)
+        except subprocess.TimeoutExpired:
+            pass
     if proces.returncode not in (0, None, -15):  # -15 = terminat de noi (SIGTERM)
         fisier_stderr.seek(0)
         eroare = fisier_stderr.read(200)
