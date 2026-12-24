@@ -162,12 +162,15 @@ def _seteaza_player(proc: subprocess.Popen | None) -> None:
 
 def _opreste_player_curent() -> None:
     """Oprește procesul de redare (barge-in / opreste())."""
+    global _player_proc
     with _player_lock:
         proc = _player_proc
     if proc is None:
         return
     if proc.poll() is not None:
-        _seteaza_player(None)
+        with _player_lock:
+            if _player_proc is proc:
+                _player_proc = None
         return
     try:
         proc.terminate()
@@ -182,7 +185,9 @@ def _opreste_player_curent() -> None:
         except Exception:
             pass
     finally:
-        _seteaza_player(None)
+        with _player_lock:
+            if _player_proc is proc:
+                _player_proc = None
 
 
 # Un player care rulează cel puțin atât a redat deja ceva: la eșec nu mai încercăm altul pe aceeași propoziție.
@@ -337,7 +342,8 @@ def _porneste_piper_persistent() -> subprocess.Popen | None:
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )
-    except FileNotFoundError:
+    except OSError as e:
+        print(f"[TTS] Nu am putut porni Piper persistent ({e}) — fallback clasic.")
         return None
 
     _piper_persistent_proc = proc
