@@ -137,6 +137,8 @@ def listeaza_checkpoint_uri(limita: int = 20) -> str:
     if not linii:
         return "Niciun checkpoint înregistrat încă."
 
+    if limita <= 0:
+        return "Niciun checkpoint afișat (limita <= 0)."
     ultimele = linii[-limita:]
     ultimele.reverse()
     return "".join(ultimele)
