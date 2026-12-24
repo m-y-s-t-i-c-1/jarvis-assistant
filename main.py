@@ -162,7 +162,10 @@ def groq_fallback(istoric: list, system_prompt: str) -> str:
         if not text:
             continue
         rol = "user" if continut.role == "user" else "assistant"
-        mesaje.append({"role": rol, "content": text})
+        if len(mesaje) > 1 and mesaje[-1]["role"] == rol:
+            mesaje[-1]["content"] += "\n" + text
+        else:
+            mesaje.append({"role": rol, "content": text})
 
     raspuns = groq_client.chat.completions.create(
         model=GROQ_MODEL,
