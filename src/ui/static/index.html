@@ -660,7 +660,8 @@ function arataConfirmare(d) {
 
 
 function connect() {
-  ws = new WebSocket(`ws://${location.host}/ws`);
+  const wsProto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+  ws = new WebSocket(`${wsProto}//${location.host}/ws`);
 
   ws.onopen = () => {
     setState('idle');
@@ -671,7 +672,8 @@ function connect() {
   };
 
   ws.onmessage = e => {
-    const d = JSON.parse(e.data);
+    let d;
+    try { d = JSON.parse(e.data); } catch { return; }
     if (d.tip === 'raspuns') {
       removeThinking();
       addJarvis(d.text);
