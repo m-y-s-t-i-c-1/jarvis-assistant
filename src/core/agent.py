@@ -566,7 +566,6 @@ def agent_loop_streaming(
                 continue    # istoricul nu s-a modificat: se retrimite același mesaj al utilizatorului
 
         if apeluri_functii:
-            a_folosit_tool_in_aceasta_tura = True
             if continut_final is not None:
                 istoric.append(continut_final)
 
@@ -586,6 +585,8 @@ def agent_loop_streaming(
                     rezultat = {"eroare": motiv}
                 else:
                     rezultat = ruleaza_functie(apel.name, argumente)
+                    if not (isinstance(rezultat, dict) and "eroare" in rezultat):
+                        a_folosit_tool_in_aceasta_tura = True
 
                 parti_raspuns.append(
                     types.Part(
