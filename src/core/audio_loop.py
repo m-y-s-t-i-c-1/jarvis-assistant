@@ -504,6 +504,7 @@ def _porneste_bucla_audio_interna(
                     except Exception as e_tts:
                         print(f"[EROARE TTS]: {type(e_tts).__name__}: {e_tts}")
             finally:
+                a_raspuns_real = bool(istoric) and istoric[-1].role == "model"
                 # Garantăm eliberarea flag-ului indiferent de rezultat — altfel
                 # o eroare neprevăzută ar lăsa alertele de ecran blocate la
                 # coadă pentru totdeauna, crezând că o conversație e încă activă.
@@ -512,7 +513,6 @@ def _porneste_bucla_audio_interna(
         # FIX: salvăm tura vocală (DB + RAG + amintiri), pe thread separat ca să nu întârziem ascultarea.
         # Salvăm doar dacă tura s-a încheiat cu un răspuns real al modelului în istoric: agent_loop_streaming
         # întoarce și mesaje de avarie (fără răspuns valid / buclă prea lungă) care NU sunt în istoric.
-        a_raspuns_real = bool(istoric) and istoric[-1].role == "model"
         if sesiune_id and raspuns_final and a_raspuns_real and eroare_de_afisat is None and raspuns_final != "[întrerupt]":
             threading.Thread(
                 target=salveaza_tura,
