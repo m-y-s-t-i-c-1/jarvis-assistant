@@ -14,6 +14,7 @@ sunet din fundal poate spune „da"); de aceea cerem răspuns scurt și clar.
 """
 
 import re
+import time
 import unicodedata
 
 from src.core.config import UTILIZATOR, personalizeaza
@@ -74,6 +75,7 @@ def cere_confirmare_vocala(nume_functie: str, argumente: dict) -> bool:
     try:
         spune(f"{UTILIZATOR}, vreau să execut {_rezumat_actiune(nume_functie, argumente)}. "
               f"Confirmi? Spune da sau nu.")
+        time.sleep(0.3)  # pauză scurtă ca microfonul să nu prindă ecoul propriului TTS
         detector = obtine_detector()
         for _ in range(MAX_INCERCARI):
             audio = detector.asculta_pana_la_pauza()

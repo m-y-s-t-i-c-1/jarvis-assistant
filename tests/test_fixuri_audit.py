@@ -142,3 +142,16 @@ def test_confirma_prin_ws_revine_repede_cand_nu_mai_sunt_clienti(monkeypatch):
 
     assert rez is False
     assert durata < 3.0
+
+
+def test_calendar_google_cai_absolute_independente_de_cwd(monkeypatch, tmp_path):
+    """#4: _CALE_CREDENTIALS și _CALE_TOKEN nu depind de directorul curent."""
+    from pathlib import Path
+    from src.tools import calendar_google
+
+    monkeypatch.chdir(tmp_path)
+    radacina = Path(calendar_google.__file__).resolve().parents[2]
+    assert Path(calendar_google._CALE_CREDENTIALS) == radacina / "credentials.json"
+    assert Path(calendar_google._CALE_TOKEN) == radacina / "token.json"
+    assert Path(calendar_google._CALE_CREDENTIALS).is_absolute()
+    assert Path(calendar_google._CALE_TOKEN).is_absolute()

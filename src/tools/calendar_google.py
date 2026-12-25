@@ -16,6 +16,7 @@ IMPORTANT: credentials.json și token.json conțin date private — sunt deja
 
 import os
 import datetime
+from pathlib import Path
 from src.core.registry import unealta
 from src.core.config import valoare
 
@@ -35,8 +36,9 @@ except ImportError:
 # atunci nu poți crea evenimente prin Jarvis).
 _SCOPES = ["https://www.googleapis.com/auth/calendar"]
 
-_CALE_CREDENTIALS = "credentials.json"
-_CALE_TOKEN = "token.json"
+_RADACINA_PROIECT = Path(__file__).resolve().parents[2]
+_CALE_CREDENTIALS = str(_RADACINA_PROIECT / "credentials.json")
+_CALE_TOKEN = str(_RADACINA_PROIECT / "token.json")
 
 # FIX: fusul orar era hardcodat. Configurabil din .env (JARVIS_TIMEZONE), default Chișinău.
 _FUS_ORAR = valoare("locatie", "fus_orar", "Europe/Chisinau", env="JARVIS_TIMEZONE")

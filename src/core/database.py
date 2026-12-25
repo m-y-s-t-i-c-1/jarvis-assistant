@@ -278,12 +278,13 @@ class JarvisDB:
             # Verificarea + inserarea trebuie să fie atomice: fără tranzacție de scriere, două thread-uri
             # (text + voce + fundal) puteau vedea ambele „nu există" și insera duplicate.
             con.execute("BEGIN IMMEDIATE")
+            con.create_function("ro_lower", 1, lambda s: s.casefold() if isinstance(s, str) else s)
             # FIX: același fapt re-extras la fiecare tură se insera ca rând NOU. Duplicatele umpleau
             # tabela și, având toate relevanța 1.0, acopereau cele 10 amintiri injectate în prompt.
             # „Confirmarea" (documentată în consolidare.py) nu era implementată: acum o amintire
             # identică doar își reîmprospătează `actualizat` și relevanța.
             existent = con.execute(
-                "SELECT id, relevanta FROM memorie WHERE tip=? AND lower(trim(continut))=lower(trim(?))",
+                "SELECT id, relevanta FROM memorie WHERE tip=? AND ro_lower(trim(continut))=ro_lower(trim(?))",
                 (tip, continut),
             ).fetchone()
             if existent:
