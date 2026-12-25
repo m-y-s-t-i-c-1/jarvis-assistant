@@ -155,3 +155,38 @@ def test_calendar_google_cai_absolute_independente_de_cwd(monkeypatch, tmp_path)
     assert Path(calendar_google._CALE_TOKEN) == radacina / "token.json"
     assert Path(calendar_google._CALE_CREDENTIALS).is_absolute()
     assert Path(calendar_google._CALE_TOKEN).is_absolute()
+
+
+def test_confirmare_vocala_are_pauza_ecou_dupa_tts(monkeypatch):
+    """#6: cere_confirmare_vocala așteaptă 0.3s după spune() înainte de ascultare."""
+    import sys
+    import time
+    import types as _t
+    from src.core import confirmare_vocala
+
+    ordine = []
+    fake_detector = MagicMock()
+    fake_detector.asculta_pana_la_pauza.side_effect = lambda: (ordine.append("asculta"), b"audio")[1]
+
+    monkeypatch.setitem(sys.modules, "src.core.tts", _t.SimpleNamespace(spune=lambda msg: ordine.append("spune")))
+    monkeypatch.setitem(sys.modules, "src.core.vad", _t.SimpleNamespace(obtine_detector=lambda: fake_detector))
+    monkeypatch.setitem(sys.modules, "src.core.stt", _t.SimpleNamespace(transcrie=lambda audio: "da"))
+    monkeypatch.setattr(time, "sleep", lambda sec: ordine.append(("sleep", sec)))
+
+    rez = confirmare_vocala.cere_confirmare_vocala("git_commit", {"mesaj": "test"})
+    assert rez is True
+    assert ordine[:3] == ["spune", ("sleep", 0.3), "asculta"]
+
+
+def test_salveaza_memorie_deduplica_diacritice_romanesti(tmp_path):
+    """#7: Școală și școală sunt tratate ca duplicate la salveaza_memorie."""
+    from src.core.database import JarvisDB
+
+    db_test = JarvisDB(tmp_path / "test.db")
+    id1 = db_test.salveaza_memorie("fapt", "Școală de vară", sursa="t1", relevanta=0.7)
+    id2 = db_test.salveaza_memorie("fapt", "școală de vară", sursa="t2", relevanta=0.9)
+
+    assert id1 == id2
+    amintiri = db_test.cauta_memorie(tip="fapt")
+    assert len(amintiri) == 1
+    assert amintiri[0]["relevanta"] == 0.9
