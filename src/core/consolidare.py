@@ -18,6 +18,7 @@ Arhitectură:
     _ajusteaza_relevanta() — scade relevanța amintirilor vechi neconfirmate
 """
 
+import re
 import json
 import threading
 from datetime import datetime, timedelta
@@ -86,6 +87,34 @@ PROMPT_CONSOLIDARE = personalizeaza(PROMPT_CONSOLIDARE)
 _lock_consolidare = threading.Lock()
 
 
+_NEGATII = {"nu", "n-", "nici", "niciodată", "niciodata", "fără", "fara", "nicio", "nimic", "never", "not", "no"}
+
+
+def _are_negatie(text: str) -> bool:
+    cuvinte = re.findall(r"[\wăâîșşțţ'-]+", (text or "").lower())
+    return any(c in _NEGATII or c.startswith("n-") for c in cuvinte)
+
+
+def _cifre(text: str) -> set:
+    return set(re.findall(r"\d+", text or ""))
+
+
+def _poate_fi_duplicat(a1: dict, a2: dict) -> bool:
+    """
+    Garda suplimentară după similaritatea vectorială. FIX: cu all-MiniLM, "folosește X" și
+    "NU folosește X" (sau "are 18 ani" / "are 19 ani") ating ușor 0.92 cosine, deși sunt fapte
+    diferite/contradictorii, iar dedup-ul ar fi șters-o pe cea corectă. Considerăm duplicate
+    doar amintirile de ACELAȘI tip, cu aceeași polaritate și aceleași numere.
+    """
+    if a1.get("tip") != a2.get("tip"):
+        return False
+    if _are_negatie(a1["continut"]) != _are_negatie(a2["continut"]):
+        return False
+    if _cifre(a1["continut"]) != _cifre(a2["continut"]):
+        return False
+    return True
+
+
 class ConsolidareMemorie:
 
     @staticmethod
@@ -131,6 +160,7 @@ class ConsolidareMemorie:
                                 and a2["id"] not in id_uri_sterse
                                 and a2.get("tip") not in TIPURI_FARA_DEGRADARE
                                 and a2["continut"] == r["text"]
+                                and _poate_fi_duplicat(a1, a2)
                             ):
                                 # Păstrăm pe cea cu relevanță mai mare
                                 de_sters = a2 if a1["relevanta"] >= a2["relevanta"] else a1

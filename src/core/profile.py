@@ -15,10 +15,12 @@ Utilizare:
     print(profil.bloc_context())   # injectat în system prompt
 """
 
+import platform
+import shutil
 from pathlib import Path
 
 from src.core.database import db
-from src.core.config import UTILIZATOR
+from src.core.config import UTILIZATOR, valoare
 
 _RADACINA = Path(__file__).resolve().parents[2]
 
@@ -52,6 +54,47 @@ CHEI_PROFIL = {
 }
 
 
+def _os_detectat(implicit: str) -> str:
+    """Numele distribuției din /etc/os-release (Linux), altfel sistemul de operare detectat."""
+    try:
+        for linie in Path("/etc/os-release").read_text(encoding="utf-8").splitlines():
+            if linie.startswith("PRETTY_NAME="):
+                return linie.split("=", 1)[1].strip().strip('"') or implicit
+    except OSError:
+        pass
+    return platform.system() or implicit
+
+
+def _aplicatie_detectata(alias: str, implicit: str) -> str:
+    """Aplicația configurată ([aplicatii] / JARVIS_APP_*) sau prima instalată dintr-o listă comună."""
+    configurat = valoare("aplicatii", alias, "", env=f"JARVIS_APP_{alias.upper()}")
+    if configurat:
+        return configurat
+    candidati = {
+        "browser": ["vivaldi", "firefox", "chromium", "google-chrome-stable", "brave", "opera"],
+        "editor": ["code", "codium", "code-oss", "zed", "kate", "gedit"],
+        "terminal": ["alacritty", "kitty", "konsole", "gnome-terminal", "xfce4-terminal", "foot",
+                     "wezterm", "xterm"],
+        "file_manager": ["nautilus", "dolphin", "thunar", "pcmanfm", "nemo"],
+    }[alias]
+    return next((c for c in candidati if shutil.which(c)), implicit)
+
+
+def _valori_implicite() -> dict:
+    """
+    FIX: valorile de sistem erau hardcodate pentru mașina autorului (Arch/vivaldi/alacritty/
+    nautilus) și ajungeau în system prompt chiar dacă pe sistemul real erau altele sau lipseau.
+    Acum sunt detectate (cu aceleași valori vechi ca rezervă).
+    """
+    val = dict(CHEI_PROFIL)
+    val["os"] = _os_detectat(val["os"])
+    for alias in ("terminal", "editor", "browser", "file_manager"):
+        val[alias] = _aplicatie_detectata(alias, val[alias])
+    val["audio_server"] = "PipeWire" if shutil.which("pipewire") else (
+        "PulseAudio" if shutil.which("pulseaudio") or shutil.which("pactl") else val["audio_server"])
+    return val
+
+
 class ProfilUtilizator:
     """
     Interfața pentru profilul utilizatorului.
@@ -66,7 +109,7 @@ class ProfilUtilizator:
         Pune valorile implicite din CHEI_PROFIL pentru orice cheie
         care nu există încă în DB. Nu suprascrie valorile existente.
         """
-        for cheie, valoare_implicita in CHEI_PROFIL.items():
+        for cheie, valoare_implicita in _valori_implicite().items():
             existent = db.get_profil(cheie)
             if not existent:
                 db.seteaza_profil(cheie, valoare_implicita)
@@ -131,8 +174,8 @@ profil = ProfilUtilizator()
 if __name__ == "__main__":
     print("\n=== Test ProfilUtilizator ===\n")
     print("Profil complet:")
-    for cheie, valoare in profil.tot().items():
-        print(f"  {cheie}: {valoare}")
+    for cheie, val in profil.tot().items():
+        print(f"  {cheie}: {val}")
 
     print("\nBloc context pentru system prompt:")
     print(profil.bloc_context())

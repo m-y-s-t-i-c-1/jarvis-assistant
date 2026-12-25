@@ -22,6 +22,7 @@ Format audio standard folosit în tot proiectul:
     - Tip: float32 (formatul nativ sounddevice, ușor convertibil)
 """
 
+import os
 import sounddevice as sd
 import numpy as np
 import threading
@@ -36,9 +37,30 @@ CANALE = 1
 # ALSA directă la hardware (ex: "HDA Intel PCH"), care nu acceptă orice
 # sample rate — doar cele native (44100/48000 Hz), nu 16000 Hz cerut de Whisper.
 # Forțăm folosirea PipeWire, care face resampling automat la orice rată.
-DEVICE_IMPLICIT = "pipewire"
+def _alege_device_implicit():
+    """
+    FIX: "pipewire" era hardcodat; pe un sistem fără acest device PortAudio (ex. doar PulseAudio)
+    deschiderea oricărui stream eșua. Ordinea: JARVIS_AUDIO_DEVICE (nume sau index) > device
+    numit "pipewire" > "pulse" > None (device-ul implicit al sistemului). Nu aruncă niciodată
+    (importul trebuie să meargă și fără placă audio, ex. în CI).
+    """
+    explicit = os.getenv("JARVIS_AUDIO_DEVICE", "").strip()
+    if explicit:
+        return int(explicit) if explicit.isdigit() else explicit
+    try:
+        nume = {str(d["name"]).lower() for d in sd.query_devices()}
+    except Exception:
+        return "pipewire"   # comportamentul vechi, când nu putem interoga PortAudio
+    for candidat in ("pipewire", "pulse"):
+        if candidat in nume:
+            return candidat
+    return None
 
-sd.default.device = DEVICE_IMPLICIT
+
+DEVICE_IMPLICIT = _alege_device_implicit()
+
+if DEVICE_IMPLICIT is not None:
+    sd.default.device = DEVICE_IMPLICIT
 sd.default.latency = "high"  # prioritizează stabilitatea în fața latenței minime
 BLOCKSIZE = 1024  # buffer explicit — evită underrun-uri care sună "robotic"
 

@@ -68,7 +68,7 @@ def test_eroare_400_obisnuita_ramane_fatala():
 def test_job_se_termina_si_devine_neanuntat():
     from src.core import jobs
     m = jobs.JobManager()
-    jid = m.porneste_job(["true"], "t")
+    m.porneste_job(["true"], "t")
     import time
     for _ in range(50):
         if m.joburi_neanuntate():

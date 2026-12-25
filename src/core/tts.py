@@ -43,7 +43,10 @@ load_dotenv()
 PIPER_BINARY = os.getenv("PIPER_BINARY", "piper")
 # Căile relative se rezolvă față de rădăcina repo-ului, nu față de directorul curent
 _RADACINA = Path(__file__).resolve().parents[2]
-PIPER_MODEL = str(_RADACINA / os.getenv("PIPER_MODEL", "voci_piper/ro_RO-mihai-medium.onnx"))
+# FIX: `~/voci/x.onnx` se lipea de rădăcina proiectului (-> <repo>/~/voci/...). Expandăm ~ și
+# variabilele de mediu; căile absolute rămân neschimbate (Path / absolut = absolutul).
+PIPER_MODEL = str(_RADACINA / os.path.expandvars(os.path.expanduser(
+    os.getenv("PIPER_MODEL", "voci_piper/ro_RO-mihai-medium.onnx"))))
 TTS_SINK_ENV = os.getenv("TTS_SINK", "").strip() or None
 
 _stop_event = threading.Event()
@@ -273,12 +276,16 @@ def _reda_cu_sounddevice(cale_wav: str) -> None:
         sample_width = wf.getsampwidth()
         raw = wf.readframes(wf.getnframes())
 
-    dtype_map = {1: np.int8, 2: np.int16, 4: np.int32}
+    # FIX: WAV pe 8 biți e UNSIGNED (0..255, zero la 128), nu int8.
+    dtype_map = {1: np.uint8, 2: np.int16, 4: np.int32}
     dtype = dtype_map.get(sample_width, np.int16)
     audio = np.frombuffer(raw, dtype=dtype)
     if n_canale > 1:
         audio = audio.reshape(-1, n_canale)
-    audio_f32 = audio.astype(np.float32) / np.iinfo(dtype).max
+    if dtype == np.uint8:
+        audio_f32 = (audio.astype(np.float32) - 128.0) / 128.0
+    else:
+        audio_f32 = audio.astype(np.float32) / np.iinfo(dtype).max
 
     device = DEVICE_REDARE_DIFUZOARE
     try:

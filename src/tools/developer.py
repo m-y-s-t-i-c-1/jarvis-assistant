@@ -74,6 +74,33 @@ def deschide_vscode(cale: str = "."):
 # SERVER HTTP LOCAL
 # ==============================================================
 
+_DIRECTOARE_SENSIBILE = {".ssh", ".gnupg", ".aws", ".kube", ".docker", ".config", ".jarvis", ".git"}
+_FISIERE_SENSIBILE = {".env", "token.json", "credentials.json", "id_rsa", "id_ed25519"}
+
+
+def _folder_sensibil(folder: str) -> str:
+    """Motivul pentru care un folder NU trebuie servit prin HTTP ('' dacă e ok)."""
+    from src.core.config import RADACINA
+
+    f = os.path.realpath(folder)
+    acasa = os.path.realpath(os.path.expanduser("~"))
+    radacina = os.path.realpath(str(RADACINA))
+    if f == os.path.sep:
+        return "e rădăcina sistemului de fișiere."
+    if f == acasa:
+        return "e folderul home (conține chei și configurări private)."
+    if f == radacina or radacina.startswith(f + os.path.sep):
+        return "conține rădăcina proiectului Jarvis (.env, token.json)."
+    if any(parte in _DIRECTOARE_SENSIBILE for parte in f.split(os.path.sep)):
+        return "e un director cu date private."
+    try:
+        if _FISIERE_SENSIBILE & set(os.listdir(f)):
+            return "conține fișiere secrete (.env / chei / credențiale)."
+    except OSError:
+        return "nu pot verifica conținutul."
+    return ""
+
+
 @unealta(
     description=(
         "Pornește un server HTTP local folosind Python. Util pentru a servi "
@@ -95,6 +122,9 @@ def deschide_vscode(cale: str = "."):
             "optional": True,
         },
     },
+    # FIX: orice folder putea fi servit fără aprobare (un text injectat din web/calendar putea
+    # expune ~/.ssh sau .env). Acum cere confirmare și refuză folderele sensibile.
+    necesita_confirmare=True,
 )
 def porneste_server_http(port: int = 8000, folder: str = "."):
     """Pornește python -m http.server în fundal."""
@@ -121,9 +151,12 @@ def porneste_server_http(port: int = 8000, folder: str = "."):
     if not 1 <= port <= 65535:
         return f"Port invalid: {port} (trebuie între 1 și 65535)."
 
-    folder = os.path.abspath(folder)
+    folder = os.path.realpath(os.path.expanduser(folder))
     if not os.path.isdir(folder):
         return f"Folderul '{folder}' nu există."
+    motiv_refuz = _folder_sensibil(folder)
+    if motiv_refuz:
+        return f"Refuz să servesc '{folder}': {motiv_refuz}"
 
     try:
         # FIX: "python" nu există pe multe sisteme (doar "python3");

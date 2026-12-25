@@ -224,6 +224,17 @@ def ruleaza_functie(nume_functie: str, argumente: dict) -> dict:
     try:
         functie = REGISTRU_FUNCTII[nume_functie]
         argumente = _normalizeaza_argumente(nume_functie, argumente)
+
+        # FIX: modelul putea trimite parametri NEdeclarați în schemă, dar acceptați de funcție
+        # (parametri interni/opționali), ocolind descrierea și validările gândite pentru model.
+        proprietati = getattr(getattr(DECLARATII_FUNCTII.get(nume_functie), "parameters", None),
+                              "properties", None) or {}
+        necunoscuti = sorted(set(argumente or {}) - set(proprietati))
+        if necunoscuti:
+            valizi = ", ".join(sorted(proprietati)) or "(niciunul)"
+            return {"eroare": f"Parametri necunoscuți pentru '{nume_functie}': "
+                              f"{', '.join(necunoscuti)}. Parametri valizi: {valizi}."}
+
         rezultat = functie(**argumente) if argumente else functie()
 
         # Truncăm outputul dacă unealta are max_linii setat

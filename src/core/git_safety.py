@@ -42,6 +42,13 @@ def _git(args: list[str], cwd: str, env: dict | None = None, timeout: int = 15) 
     return rezultat.stdout.strip()
 
 
+def _motiv_curat(motiv) -> str:
+    """O singură linie, fără caractere de control și limitată ca lungime: motivul conține
+    argumentele apelului (pot avea newline-uri), iar log-ul e „o linie = un checkpoint"."""
+    text = " ".join(str(motiv).split())
+    return "".join(c for c in text if c.isprintable())[:200]
+
+
 def creeaza_checkpoint(motiv: str, cale_repo: str = ".") -> str:
     """
     Creează un checkpoint Git neintruziv înainte de o acțiune riscantă. Nu modifică
@@ -89,7 +96,7 @@ def creeaza_checkpoint(motiv: str, cale_repo: str = ".") -> str:
         if arbore == arbore_cap:
             return ""  # working tree curat — nimic de salvat
 
-        mesaj = f"[Jarvis Safety Net] {motiv}"
+        mesaj = f"[Jarvis Safety Net] {_motiv_curat(motiv)}"
         comanda = ["commit-tree", arbore, "-m", mesaj] + (["-p", cap] if cap else [])
         env_commit = {
             **env,
@@ -100,8 +107,8 @@ def creeaza_checkpoint(motiv: str, cale_repo: str = ".") -> str:
         _git(["update-ref", f"{_REF_PREFIX}/{datetime.now():%Y%m%d-%H%M%S}-{hash_checkpoint[:7]}",
               hash_checkpoint], radacina)
 
-        _logheaza_checkpoint(hash_checkpoint, motiv)
-        print(f"[Git Safety Net] Checkpoint creat: {hash_checkpoint[:10]} ({motiv[:80]})")
+        _logheaza_checkpoint(hash_checkpoint, _motiv_curat(motiv))
+        print(f"[Git Safety Net] Checkpoint creat: {hash_checkpoint[:10]} ({_motiv_curat(motiv)[:80]})")
         return hash_checkpoint
 
     except FileNotFoundError:

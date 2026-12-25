@@ -118,7 +118,8 @@ def _obtine_service():
             creds = flow.run_local_server(port=0, timeout_seconds=120)
 
         # Salvăm token-ul (nou sau reîmprospătat) pentru rulările viitoare
-        with open(_CALE_TOKEN, "w") as f:
+        fd = os.open(_CALE_TOKEN, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+        with os.fdopen(fd, "w") as f:
             f.write(creds.to_json())
 
     _service = build("calendar", "v3", credentials=creds)

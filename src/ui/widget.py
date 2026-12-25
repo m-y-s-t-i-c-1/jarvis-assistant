@@ -14,9 +14,8 @@ Arhitectură:
        - fundal transparent
        - poziționată în colțul dorit al ecranului
 
-Comenzi rapide (configurabile):
-    Ctrl+Shift+J  — arată/ascunde widget-ul
-    Ctrl+Shift+Q  — închide complet
+Notă: scurtăturile de tastatură (arată/ascunde, închide) NU sunt implementate; închide
+widget-ul din Ctrl+C în terminal sau din managerul de ferestre.
 
 Rulare:
     python -m src.ui.widget
@@ -27,6 +26,7 @@ Notă Linux/Wayland:
     Sau pe X11: DISPLAY=:0 python -m src.ui.widget
 """
 
+import re
 import threading
 import time
 import sys
@@ -62,21 +62,32 @@ def _calculeaza_pozitie(latime: int, inaltime: int, pozitie: str, margine: int):
     Calculează coordonatele x, y ale ferestrei pe ecran.
     Folosește xrandr pentru a detecta rezoluția reală a ecranului.
     """
+    # FIX: "current WxH" din xrandr e dimensiunea TOTALĂ a desktopului; pe două monitoare
+    # "dreapta-jos" ajungea la capătul ecranelor combinate. Folosim geometria monitorului
+    # principal (WxH+X+Y), iar dacă nu există, a primului monitor conectat.
+    x0, y0, w_scr, h_scr = 0, 0, 1920, 1080
     try:
         output = subprocess.check_output(
             ["xrandr", "--current"],
             text=True, stderr=subprocess.DEVNULL, timeout=5,
         )
-        # Căutăm "current WxH" în output xrandr
-        for line in output.split("\n"):
-            if "current" in line:
-                parts = line.split("current")[1].strip().split(",")[0].strip()
-                w_scr, h_scr = map(int, parts.split(" x "))
-                break
+        geometrie = None
+        for linie in output.split("\n"):
+            m = re.search(r"\bconnected(?: primary)? (\d+)x(\d+)\+(-?\d+)\+(-?\d+)", linie)
+            if m and (geometrie is None or " primary " in linie):
+                geometrie = tuple(int(g) for g in m.groups())
+                if " primary " in linie:
+                    break
+        if geometrie:
+            w_scr, h_scr, x0, y0 = geometrie
         else:
-            w_scr, h_scr = 1920, 1080  # fallback
+            for linie in output.split("\n"):
+                if "current" in linie:
+                    parti = linie.split("current")[1].strip().split(",")[0].strip()
+                    w_scr, h_scr = map(int, parti.split(" x "))
+                    break
     except Exception:
-        w_scr, h_scr = 1920, 1080
+        pass
 
     pozitii = {
         "dreapta-jos":  (w_scr - latime - margine,  h_scr - inaltime - margine),
@@ -85,7 +96,8 @@ def _calculeaza_pozitie(latime: int, inaltime: int, pozitie: str, margine: int):
         "stanga-sus":   (margine,                    margine),
         "centru":       ((w_scr - latime) // 2,     (h_scr - inaltime) // 2),
     }
-    return pozitii.get(pozitie, pozitii["dreapta-jos"])
+    x, y = pozitii.get(pozitie, pozitii["dreapta-jos"])
+    return x0 + x, y0 + y
 
 
 def _porneste_server_background():
@@ -147,7 +159,7 @@ def porneste_widget():
     print(f"[Widget] Poziție: {POZITIE} → x={x}, y={y}")
 
     # Creăm fereastra pywebview
-    fereastra = webview.create_window(
+    webview.create_window(
         title=TITLU,
         url=URL_UI,
         width=LATIME,

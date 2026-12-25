@@ -64,7 +64,7 @@ from src import tools  # noqa: F401 — înregistrează toate uneltele
 load_dotenv()
 
 # ---- Comenzi care închid bucla vocală ----
-COMENZI_OPRIRE = {"exit", "stop", "ieși", "oprește-te", "opreste-te", "quit"}
+from src.core.comenzi_vocale import COMENZI_OPRIRE, este_comanda_oprire  # noqa: F401
 
 # ---- Fraze scurte afișate ca indicatori vizuali în terminal ----
 INDICATOR = {
@@ -355,14 +355,7 @@ def _porneste_bucla_audio_interna(
         print(f"Tu (vocal): {text_utilizator}")
 
         # Verificăm comenzile de oprire (eliminăm punctuația, comparăm lowercase)
-        text_curat = text_utilizator.strip().lower().rstrip("!?.,")
-        # FIX: înainte, ORICE propoziție conținând cuvântul "stop"/"exit"
-        # ("pune stop la melodie", "ce înseamnă exit code") închidea modul
-        # vocal. Acum doar enunțurile foarte scurte sunt comenzi de oprire.
-        cuvinte_curate = [c.strip("!?.,;:") for c in text_curat.split()]
-        if text_curat in COMENZI_OPRIRE or (
-            len(cuvinte_curate) <= 3 and any(c in COMENZI_OPRIRE for c in cuvinte_curate)
-        ):
+        if este_comanda_oprire(text_utilizator):
             raspuns_oprire = f"La revedere, {UTILIZATOR}. Modul vocal dezactivat."
             print(f"Jarvis: {raspuns_oprire}")
             try:

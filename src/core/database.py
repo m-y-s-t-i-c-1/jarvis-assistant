@@ -383,7 +383,7 @@ if __name__ == "__main__":
     db.salveaza_memorie("context", "Sistemul rulează pe Arch Linux cu PipeWire", sid)
 
     amintiri = db.cauta_memorie()
-    print(f"\nAmintiri salvate:")
+    print("\nAmintiri salvate:")
     for a in amintiri:
         print(f"  [{a['tip']}] {a['continut']}")
 

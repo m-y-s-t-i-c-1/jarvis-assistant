@@ -310,11 +310,14 @@ async def desktop():
 
 
 @app.get("/api/stats")
-async def api_stats():
-    """Statistici hardware și memorie pentru dashboard."""
+def api_stats():
+    """Statistici hardware și memorie pentru dashboard.
+
+    Ca `def` simplu (nu async), FastAPI îl rulează în thread pool și nu blochează event loop-ul
+    pe psutil.cpu_percent(interval=0.3), SQLite sau ChromaDB."""
     try:
         import psutil
-        cpu  = await asyncio.to_thread(psutil.cpu_percent, 0.3)
+        cpu  = psutil.cpu_percent(interval=0.3)
         mem  = psutil.virtual_memory()
         disc = psutil.disk_usage("/")
         hardware = {
@@ -339,7 +342,7 @@ async def api_stats():
 
 
 @app.get("/api/history")
-async def api_history():
+def api_history():  # `def` (nu async): citește din SQLite, rulează în thread pool
     """Ultimele 20 mesaje din sesiunea curentă."""
     mesaje = db.incarca_sesiune(sesiune_id)
     return {"mesaje": mesaje[-20:]}

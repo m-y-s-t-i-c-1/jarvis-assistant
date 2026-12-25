@@ -34,7 +34,7 @@ def audio_loop(monkeypatch):
 # Modulele construite pe stub-uri (audio, torch, chromadb). Doar pe acestea le scoatem după test: restul
 # (ex. src.tools) își înregistrează unelte la import, iar o a doua importare ar ridica „unealtă duplicată".
 _PE_STUB = {
-    "src.core.audio_loop", "src.core.audio_io", "src.core.audio_player", "src.core.vad", "src.core.stt",
+    "src.core.audio_loop", "src.core.audio_io", "src.core.vad", "src.core.stt",
     "src.core.tts", "src.core.barge_in", "src.core.rag", "src.core.context_rag", "src.core.consolidare",
     "src.core.wake_word",
 }

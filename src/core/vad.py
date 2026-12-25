@@ -24,6 +24,7 @@ ca să aplice un prag PROPRIU, mai strict decât cel de conversație normală
 acustic al lui Jarvis în timpul redării TTS.
 """
 
+import os
 import threading
 from collections import deque
 import numpy as np
@@ -60,8 +61,11 @@ class DetectorActivitateVocala:
     def __init__(self):
         # Încărcăm modelul Silero o singură dată, la inițializare —
         # e mic (~1MB) și rapid, dar nu vrem să-l reîncărcăm la fiecare apel
+        # FIX (supply chain): `snakers4/silero-vad` (branch implicit) cu trust_repo=True descarca si
+        # EXECUTA hubconf.py de pe GitHub la prima rulare. Fixam o versiune (tag) — suprascrie cu
+        # JARVIS_SILERO_REF daca vrei alta (prima rulare cu un tag nou are nevoie de internet).
         self.model, _ = torch.hub.load(
-            repo_or_dir="snakers4/silero-vad",
+            repo_or_dir=f"snakers4/silero-vad:{os.getenv('JARVIS_SILERO_REF', 'v5.1.2')}",
             model="silero_vad",
             force_reload=False,
             trust_repo=True,

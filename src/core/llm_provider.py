@@ -16,6 +16,7 @@ dovedit greșite de mai multe ori):
 """
 
 import os
+import random
 import time
 import base64
 import json
@@ -409,7 +410,9 @@ def intreaba_nvidia_cod(
         "temperature": 1.0,
         "top_p": 1.0,
         "max_tokens": 16384,
-        "seed": 42
+        # FIX: seed fix (42) + temperature 1.0 făcea ca o reîncercare pe același prompt să dea
+        # practic același răspuns. Variem seed-ul per apel (rămâne constant în cascadă).
+        "seed": random.randint(0, 2**31 - 1),
     }
 
     _start_cascada = time.perf_counter()

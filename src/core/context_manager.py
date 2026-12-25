@@ -219,6 +219,6 @@ if __name__ == "__main__":
 
     print(f"\nIstoric după procesare: {len(istoric_test)} mesaje")
     print(statistici_context(istoric_test))
-    print(f"\nPrimul mesaj (rezumatul):")
+    print("\nPrimul mesaj (rezumatul):")
     print(f"  {istoric_test[0].parts[0].text[:200]}")
     print("\n✅ Context Manager funcționează.")
