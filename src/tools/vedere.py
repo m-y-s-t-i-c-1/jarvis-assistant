@@ -322,6 +322,8 @@ def _parseaza_json_alerta(text: str) -> dict | None:
         date = json.loads(text.strip())
     except (json.JSONDecodeError, IndexError):
         return None
+    if not isinstance(date, dict):
+        return None
 
     tip = str(date.get("tip", "nimic")).strip().lower()
     if tip not in ("urgent", "comentariu", "nimic"):

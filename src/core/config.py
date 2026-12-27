@@ -66,6 +66,7 @@ def valoare(sectiune: str, cheie: str, implicit: str = "", env: str | None = Non
 
 
 UTILIZATOR: str = valoare("persona", "utilizator", "Vasea", env="JARVIS_USER")
+ORAS: str = valoare("locatie", "oras", "Chișinău", env="JARVIS_ORAS")
 
 
 def personalizeaza(text: str) -> str:

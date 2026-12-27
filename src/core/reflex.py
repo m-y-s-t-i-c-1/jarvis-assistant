@@ -80,8 +80,11 @@ def _r(tipar: str, unealta: str, formateaza=_ca_text, argumente=lambda m: {}) ->
     return Regula(re.compile(tipar), unealta, argumente, formateaza)
 
 
-def _procent(m: re.Match) -> dict:
-    return {"procent": min(100, int(m.group("n")))}
+def _procent(m: re.Match) -> Optional[dict]:
+    n = int(m.group("n"))
+    if n < 0 or n > 100:
+        return None
+    return {"procent": n}
 
 
 _PROCENT = r"(?P<n>\d{1,3})(?: la suta| procente)?"
@@ -146,6 +149,8 @@ def incearca(text: str) -> Optional[str]:
     if nume not in REGISTRU_FUNCTII or CONFIRMARE_FUNCTII.get(nume, False):
         return None
     argumente = regula.argumente(m)
+    if argumente is None:
+        return None
     aprobat, _motiv = trece_prin_securitate(nume, argumente, False)
     if not aprobat:
         return None

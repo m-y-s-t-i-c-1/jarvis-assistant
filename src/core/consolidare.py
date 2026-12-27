@@ -25,6 +25,7 @@ from datetime import datetime, timedelta
 from google.genai import types
 from src.core.database import db
 from src.core.config import UTILIZATOR, personalizeaza, GEMINI_MODEL
+from src.core.memory import e_suspect_de_injectie
 from src.core.rag import rag
 
 # ── Configurare ───────────────────────────────────────────────────────────────
@@ -338,7 +339,7 @@ class ConsolidareMemorie:
                 except (TypeError, ValueError):
                     relevanta = 0.9
 
-                if continut and len(continut) > 10:
+                if continut and len(continut) > 10 and not e_suspect_de_injectie(continut):
                     cheie = continut.lower()
                     if cheie not in existente_txt:
                         db.salveaza_memorie(

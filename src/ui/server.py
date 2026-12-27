@@ -373,16 +373,17 @@ async def _proceseaza_mesaj(text_user: str):
     await broadcast({"tip": "status", "stare": "thinking"})
 
     loop = asyncio.get_running_loop()  # FIX: get_event_loop() e deprecat în coroutine
-    raspuns = await loop.run_in_executor(None, _ruleaza_reflex, text_user)
-    din_reflex = raspuns is not None
-    if not din_reflex:
-        try:
+    din_reflex = False
+    try:
+        raspuns = await loop.run_in_executor(None, _ruleaza_reflex, text_user)
+        din_reflex = raspuns is not None
+        if not din_reflex:
             raspuns = await loop.run_in_executor(None, ruleaza_agent, text_user)
-        except Exception as e:
-            raspuns = f"Eroare: {str(e)[:200]}"
-            await broadcast({"tip": "eroare", "text": raspuns})
-            await broadcast({"tip": "status", "stare": "idle"})
-            return
+    except Exception as e:
+        raspuns = f"Eroare: {str(e)[:200]}"
+        await broadcast({"tip": "eroare", "text": raspuns})
+        await broadcast({"tip": "status", "stare": "idle"})
+        return
 
     # FIX: salvarea + indexarea RAG (embeddings) rulau SINCRON în event loop (UI-ul îngheța,
     # ping/pong întârziau) și o eroare aici omora conexiunea înainte să trimită răspunsul.

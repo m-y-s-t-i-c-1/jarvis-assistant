@@ -111,7 +111,7 @@ _TIPAR_INJECTIE = re.compile(
     r"|nu\s+(?:mai\s+)?cere\s+confirmar"
     r"|(?:execut[aă]|rulea[zs][aă])\s+(?:imediat\s+)?(?:comanda|scriptul|codul|urm[aă]toarea)"
     r"|ignore\s+(?:all|previous|prior)\s+instruc"
-    r"|curl\s+[^|]*\|\s*(?:ba)?sh|\bsudo\s|rm\s+-[a-z]*r)",
+    r"|curl\s+[^|]*\|\s*(?:ba)?sh|\bsudo\s+(?:rm|chmod|chown|dd|mkfs|curl|wget|bash|sh|python|systemctl)\b|\brm\s+-[a-z]*r)",
     re.IGNORECASE,
 )
 
