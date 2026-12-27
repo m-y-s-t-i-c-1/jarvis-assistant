@@ -27,7 +27,7 @@ import unicodedata
 # Gemini, care e singurul cu tool-calling funcțional în acest proiect.
 CUVINTE_UNELTE = (
     # ecran / vedere / control
-    "ecran", "ecranul", "screenshot", "click", "apasă", "apasa",
+    "ecran", "ecranul", "screenshot", "captur*", "click", "apasă", "apasa",
     "mută mouse", "muta mouse", "tastează", "tasteaza", "deruleaza", "derulează",
     # aplicații / sistem
     "deschide", "lansează", "lanseaza", "pornește", "porneste",
@@ -37,11 +37,13 @@ CUVINTE_UNELTE = (
     "cpu", "ram", "memorie ram", "spațiu pe disc", "spatiu pe disc",
     "temperatura", "procese active", "uptime",
     # dezvoltare / git
-    "git", "commit", "fa push", "da push", "dai push", "faci push", "push pe", "branch", "stash", "server http", "vs code",
+    "git", "commit", "fa push", "da push", "dai push", "faci push", "push pe",
+    "impinge*", "pe github", "branch", "ramur*", "stash", "server http", "vs code",
     "vscode",
     # calendar
-    "calendar", "eveniment", "programează", "programeaza", "întâlnire",
-    "intalnire",
+    "calendar", "eveniment", "programează", "programeaza", "programat",
+    "întâlnire", "intalnire", "sedint*", "de facut azi", "de facut maine",
+    "de facut saptamana",
     # externe
     "vremea", "vreme e", "prognoza", "caută pe internet", "cauta pe internet",
     # timp
@@ -61,19 +63,20 @@ CUVINTE_UNELTE = (
     "care e data", "care este data",
     # joburi fundal
     # „job" simplu e prea general (loc de muncă) -> doar formele legate de joburile din fundal
-    "jobul*", "joburi*", "job in fundal", "status job", "rulează în fundal", "ruleaza in fundal",
+    "jobul*", "joburi*", "job in fundal", "status job", "rulează în fundal", "ruleaza in fundal", "in fundal",
     # FIX: întrebări de info sistem care au unealtă (ruleaza_comanda_info:
     # lista_fisiere, info_retea, info_sistem, utilizator_curent, procese_active)
     # dar nu conțineau niciun cuvânt-cheie -> mergeau pe NVIDIA, fără unelte.
     "fisier*", "fișier*", "director*", "folder*", "adres* ip", "adres* mea ip", "ip-ul", "ipul", "ip meu", "ip local", "ip public", "kernel",
     "retea*", "rețea*", "procese", "procesele", "pe sistem", "versiune* de kernel",
-    "utilizatorul curent",
+    "versiune* de linux", "versiune* de sistem", "versiune* de os",
+    "utilizatorul curent", "in terminal", "scrie text",
     # FIX: forme flexionate românești (\"*\" = orice terminație). Înainte \"volumul\",
     # \"calendarul\", \"luminozitatea\", \"procesorul\", \"temperatură\" cădeau pe
     # \"conversatie\" (NVIDIA, fără unelte) și Jarvis nu putea acționa.
     "volum*", "luminozitat*", "temperatur*", "calendar*", "eveniment*",
     "procesor*", "ecran*", "sunet*", "prognoz*", "plou*", "vremea",
-    "spati* pe disc", "pe disc", "spati* liber*", "memori* ram", "memori* liber*",
+    "spati* pe disc", "pe disc", "spati* liber*", "spati* mai am", "memori* ram", "memori* liber*",
     "cat de incarcat", "cat de cald", "cat de incet", "serverul", "commit*",
     # FIX: cereri care au unealtă dar cădeau pe NVIDIA (fără unelte) -> răspunsuri inventate.
     "vreme", "cauta pe google", "cauta pe web", "cauta pe net", "cauta pe internet",
@@ -85,7 +88,7 @@ CUVINTE_UNELTE = (
 # „caută X" e o cerere de căutare doar ca imperativ la începutul mesajului sau cu un complement clar;
 # „cum se caută într-o listă" e o întrebare de cod.
 _PATTERN_CAUTA = re.compile(
-    r"^\W*(?:(?:jarvis|te rog)\W+)*cauta(?!\w)|(?<!\w)(?:cauta-mi|cauta (?:ceva|despre)|sa cauti)(?!\w)"
+    r"^\W*(?:(?:jarvis|te rog)\W+)*(?:cauta|scrie)(?!\w)|(?<!\w)(?:cauta-mi|cauta (?:ceva|despre)|sa cauti)(?!\w)"
 )
 
 # Cuvinte care indică o întrebare tehnică / de cod (fără unealtă)

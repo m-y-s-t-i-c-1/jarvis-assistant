@@ -20,14 +20,13 @@ MAX_PASI = 5  # plasă de siguranță, ca să nu rămânem blocați într-o bucl
 # "lunar", "lunatic" etc. Substring brut a cauzat retry-uri false-pozitive
 # chiar și pe răspunsuri corecte (ex: descrieri de ecran care menționau
 # incidental "deschise").
-SEMNALE_POSIBILA_HALUCINATIE = (
-    "ora exactă", "ora exacta", "este ora", "e ora", "sunt orele",
-    "data de azi", "data de astăzi", "data de astazi", "astăzi este", "astazi este",
-    "azi este", "suntem în", "suntem in",
-    "am pornit", "am lansat", "am deschis", "am rulat",
-)
 _PATTERN_HALUCINATIE = re.compile(
-    r"\b(" + "|".join(re.escape(s) for s in SEMNALE_POSIBILA_HALUCINATIE) + r")\b",
+    r"\b(?:"
+    r"(?:ora exact[aă]|este ora|e ora|sunt orele)\s+\d"
+    r"|(?:data de (?:azi|ast[aă]zi)|ast[aă]zi este|azi este)\s+(?:luni|mar[tț]i|miercuri|joi|vineri|s[aâ]mb[aă]t[aă]|duminic[aă]|\d)"
+    r"|suntem [iî]n\s+(?:anul\s+\d{4}|\d{4}|ianuarie|februarie|martie|aprilie|mai|iunie|iulie|august|septembrie|octombrie|noiembrie|decembrie)"
+    r"|am (?:pornit|lansat|deschis|rulat)\s+(?:aplica[tț]ia|browserul|editorul|terminalul|serverul|comanda|scriptul|testele|fi[sș]ierul|proiectul|vs\s*code|firefox|chrome|chromium|vivaldi|kitty|alacritty)"
+    r")\b",
     re.IGNORECASE,
 )
 

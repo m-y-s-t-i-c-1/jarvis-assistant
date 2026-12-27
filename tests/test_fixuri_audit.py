@@ -481,6 +481,50 @@ def test_index_v2_randeaza_markdown_si_sterge_istoric_pe_server():
     assert "asyncio.create_task(asyncio.to_thread(_sterge_istoric))" in srv
 
 
+# ── router: cereri cu unealtă nu mai cad pe conversație ─────────────────────────
+@pytest.mark.parametrize("text", [
+    "cât spațiu mai am",
+    "scrie hello world în terminal",
+    "ia o captură",
+    "ce am programat săptămâna asta",
+    "ce mai am de făcut mâine",
+    "adaugă o ședință mâine la 10",
+    "șterge ședința de mâine",
+    "împinge modificările pe github",
+    "treci pe ramura main",
+    "rulează testele în fundal",
+    "ce versiune de linux am",
+])
+def test_router_trimite_cererile_cu_unealta_la_gemini(text):
+    from src.core.router import clasifica
+    assert clasifica(text) == "unelte"
+
+
+# ── agent: _raspunsul_pare_suspect fără fals pozitive pe fraze banale ───────────
+@pytest.mark.parametrize("text", [
+    "Suntem în contact, spune-mi cu ce te pot ajuta.",
+    "Mă bucur că suntem în aceeași echipă.",
+    "Am deschis un subiect interesant, vrei să continuăm?",
+    "Am rulat mental calculul și iese 42.",
+    "Azi este o zi bună pentru a învăța ceva nou.",
+])
+def test_anti_halucinatie_nu_blocheaza_propozitii_banale(text):
+    from src.core.agent import _raspunsul_pare_suspect
+    assert not _raspunsul_pare_suspect(text)
+
+
+@pytest.mark.parametrize("text", [
+    "Este ora 14:30.",
+    "Azi este luni, 27 decembrie.",
+    "Suntem în anul 2026.",
+    "Am deschis firefox pentru tine.",
+    "Am rulat testele și au trecut.",
+])
+def test_anti_halucinatie_prinde_halucinatii_reale(text):
+    from src.core.agent import _raspunsul_pare_suspect
+    assert _raspunsul_pare_suspect(text)
+
+
 # ── sw.js: nu cache-uiește /api/ și bump la v3 ──────────────────────────────────
 def test_sw_nu_cacheuieste_api():
     from pathlib import Path
