@@ -478,7 +478,7 @@ def test_index_v2_randeaza_markdown_si_sterge_istoric_pe_server():
     srv = (radacina / "src/ui/server.py").read_text(encoding="utf-8")
     assert "randeazaMarkdown" in html and "DOMPurify" in html
     assert "sterge_istoric" in html and "sterge_istoric" in srv
-    assert "run_in_executor(None, _sterge_istoric)" in srv
+    assert "asyncio.create_task(asyncio.to_thread(_sterge_istoric))" in srv
 
 
 # ── sw.js: nu cache-uiește /api/ și bump la v3 ──────────────────────────────────
