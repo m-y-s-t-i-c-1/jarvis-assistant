@@ -21,6 +21,7 @@ from src.core.registry import unealta
 # ---- PID-ul serverului HTTP activ (dacă e pornit) ----
 # Îl ținem în memorie ca să-l putem opri la cerere.
 _server_pid: int | None = None
+_server_port: int | None = None
 _server_proc: "subprocess.Popen | None" = None  # păstrat ca să putem face poll()/wait() (evită procese zombie)
 
 
@@ -128,12 +129,13 @@ def _folder_sensibil(folder: str) -> str:
 )
 def porneste_server_http(port: int = 8000, folder: str = "."):
     """Pornește python -m http.server în fundal."""
-    global _server_pid, _server_proc
+    global _server_pid, _server_port, _server_proc
 
     # FIX: dacă serverul a murit extern, _server_pid rămânea setat pe vecie
     # și "deja activ" bloca orice pornire nouă.
     if _server_proc is not None and _server_proc.poll() is not None:
         _server_pid = None
+        _server_port = None
         _server_proc = None
 
     if _server_pid is not None:
@@ -177,6 +179,7 @@ def porneste_server_http(port: int = 8000, folder: str = "."):
             pass
         _server_proc = proces
         _server_pid = proces.pid
+        _server_port = port
         return (
             f"Server HTTP pornit pe http://localhost:{port} "
             f"(servește '{folder}', PID {_server_pid})."
@@ -194,7 +197,7 @@ def porneste_server_http(port: int = 8000, folder: str = "."):
 )
 def opreste_server_http():
     """Oprește serverul HTTP local pornit de Jarvis."""
-    global _server_pid, _server_proc
+    global _server_pid, _server_port, _server_proc
 
     if _server_pid is None:
         return "Nu există niciun server HTTP activ pornit de Jarvis."
@@ -211,10 +214,12 @@ def opreste_server_http():
         elif _server_proc is None:
             os.kill(_server_pid, signal.SIGTERM)
         _server_pid = None
+        _server_port = None
         _server_proc = None
         return f"Server HTTP (PID {pid_oprit}) oprit."
     except ProcessLookupError:
         _server_pid = None
+        _server_port = None
         _server_proc = None
         return "Serverul nu mai era activ (probabil s-a închis singur)."
     except Exception as e:
@@ -226,7 +231,7 @@ def opreste_server_http():
 )
 def status_server_http():
     """Verifică dacă serverul HTTP local e activ."""
-    global _server_pid, _server_proc
+    global _server_pid, _server_port, _server_proc
     if _server_pid is None:
         return "Niciun server HTTP activ."
 
@@ -235,9 +240,11 @@ def status_server_http():
     if _server_proc is not None and _server_proc.poll() is not None:
         pid_mort = _server_pid
         _server_pid = None
+        _server_port = None
         _server_proc = None
         return f"Serverul (PID {pid_mort}) nu mai rulează (s-a închis extern)."
-    return f"Server HTTP activ pe PID {_server_pid}."
+    port_info = f" pe portul {_server_port}" if _server_port is not None else ""
+    return f"Server HTTP activ{port_info} (PID {_server_pid})."
 
 
 # ==============================================================

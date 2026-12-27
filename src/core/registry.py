@@ -213,6 +213,10 @@ def _normalizeaza_argumente(nume_functie: str, argumente: dict) -> dict:
     return rezultat
 
 
+class FailSafeOprit(RuntimeError):
+    """Ridicată când pyautogui.FailSafeException oprește automatizarea (mouse în colț)."""
+
+
 def ruleaza_functie(nume_functie: str, argumente: dict) -> dict:
     """
     Rulează o funcție din registru în siguranță, cu truncare automată
@@ -243,5 +247,7 @@ def ruleaza_functie(nume_functie: str, argumente: dict) -> dict:
             rezultat = _trunchează_output(rezultat, max_linii)
 
         return {"rezultat": rezultat}
+    except FailSafeOprit:
+        raise
     except Exception as e:
         return {"eroare": f"Funcția a generat o eroare: {str(e)}"}

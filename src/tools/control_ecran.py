@@ -41,7 +41,7 @@ except Exception as _e_pyautogui:  # FIX: KeyError('DISPLAY') pe Wayland/headles
     _EROARE_PYAUTOGUI = f"{type(_e_pyautogui).__name__}: {_e_pyautogui}"
 else:
     _EROARE_PYAUTOGUI = ""
-from src.core.registry import unealta
+from src.core.registry import unealta, FailSafeOprit
 
 # Pauză de siguranță după fiecare acțiune pyautogui, ca interfața să aibă
 # timp să reacționeze înainte de comanda următoare.
@@ -63,9 +63,9 @@ def _cere_pyautogui():
 
 
 def _eroare_ecran(prefix: str, exc: Exception) -> str:
-    """Mesaj distinct pentru pyautogui.FailSafeException (mouse în colțul ecranului)."""
+    """Ridică FailSafeOprit la pyautogui.FailSafeException (oprește tura agentului)."""
     if pyautogui is not None and isinstance(exc, getattr(pyautogui, "FailSafeException", ())):
-        return "Acțiune oprită de FailSafe (mouse-ul a fost mutat în colțul ecranului)."
+        raise FailSafeOprit("Acțiune oprită de FailSafe (mouse-ul a fost mutat în colțul ecranului).") from exc
     return f"{prefix}: {str(exc)}"
 
 

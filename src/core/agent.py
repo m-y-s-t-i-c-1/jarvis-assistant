@@ -4,7 +4,7 @@ import re
 import time
 from google.genai import types
 from src.core.avarie import RaspunsAvarie
-from src.core.registry import get_unelte_pentru_gemini, ruleaza_functie, CONFIRMARE_FUNCTII
+from src.core.registry import get_unelte_pentru_gemini, ruleaza_functie, CONFIRMARE_FUNCTII, FailSafeOprit
 from src.core.security import trece_prin_securitate
 from src.core.config import UTILIZATOR
 
@@ -278,7 +278,10 @@ def agent_loop(
                 print(f"[SECURITATE: execuție blocată — {motiv}]")
                 rezultat = {"eroare": motiv}
             else:
-                rezultat = ruleaza_functie(apel.name, argumente)
+                try:
+                    rezultat = ruleaza_functie(apel.name, argumente)
+                except FailSafeOprit as e:
+                    return str(e)
                 if "eroare" not in rezultat:
                     a_folosit_tool_in_aceasta_tura = True
 
@@ -584,7 +587,12 @@ def agent_loop_streaming(
                     print(f"[SECURITATE: execuție blocată — {motiv}]")
                     rezultat = {"eroare": motiv}
                 else:
-                    rezultat = ruleaza_functie(apel.name, argumente)
+                    try:
+                        rezultat = ruleaza_functie(apel.name, argumente)
+                    except FailSafeOprit as e:
+                        if la_propozitie_gata:
+                            _emite(str(e))
+                        return str(e)
                     if not (isinstance(rezultat, dict) and "eroare" in rezultat):
                         a_folosit_tool_in_aceasta_tura = True
 

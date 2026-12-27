@@ -414,9 +414,10 @@ def test_context_manager_nu_produce_user_consecutiv_la_rezumare(monkeypatch):
     assert istoric[1].role == "model"
 
 
-# ── control_ecran: FailSafeException ────────────────────────────────────────────
+# ── control_ecran + agent: FailSafeException oprește tura ─────────────────────
 def test_control_ecran_raporteaza_distinct_failsafe(monkeypatch):
     import types as _t
+    from src.core.registry import FailSafeOprit, ruleaza_functie
     from src.tools import control_ecran
 
     class _FakeFailSafe(Exception):
@@ -427,13 +428,14 @@ def test_control_ecran_raporteaza_distinct_failsafe(monkeypatch):
         moveTo=lambda *a, **k: (_ for _ in ()).throw(_FakeFailSafe("corner")),
     )
     monkeypatch.setattr(control_ecran, "pyautogui", fake_gui)
-    rez = control_ecran.muta_mouse(10, 20)
-    assert "FailSafe" in rez
+    with pytest.raises(FailSafeOprit, match="FailSafe"):
+        ruleaza_functie("muta_mouse", {"x": 10, "y": 20})
 
 
-# ── sw.js: nu cache-uiește /api/ ────────────────────────────────────────────────
+# ── sw.js: nu cache-uiește /api/ și bump la v3 ──────────────────────────────────
 def test_sw_nu_cacheuieste_api():
     from pathlib import Path
     radacina = Path(__file__).resolve().parents[1]
     sw = (radacina / "src/ui/static/sw.js").read_text(encoding="utf-8")
     assert "/api/" in sw
+    assert "jarvis-shell-v3" in sw

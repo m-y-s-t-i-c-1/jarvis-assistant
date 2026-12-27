@@ -19,6 +19,7 @@ Calendarul Google (parte separată din Task 2.7) e într-un fișier diferit
 """
 
 import os
+import threading
 import requests
 from src.core.registry import unealta
 from src.core.config import valoare, GEMINI_MODEL
@@ -141,13 +142,25 @@ def vremea(oras: str = ""):
 _DDG_URL = "https://api.duckduckgo.com/"
 
 
+_lock_chei_cautare = threading.Lock()
+_idx_cheie_cautare = 0
+
+
 def _cauta_google(interogare: str) -> str | None:
     """
     Răspuns bazat pe Google Search, cerut într-un apel Gemini separat.
-    Încearcă pe rând toate cheile; None dacă nu s-a obținut un răspuns cu surse.
+    Rotește cheia de start între apeluri și încearcă pe rând toate cheile;
+    None dacă nu s-a obținut un răspuns cu surse.
     """
-    chei = [os.getenv(f"GEMINI_API_KEY{'' if i == 0 else f'_{i+1}'}") for i in range(5)]
-    for cheie in filter(None, chei):
+    global _idx_cheie_cautare
+    chei = [k for k in (os.getenv(f"GEMINI_API_KEY{'' if i == 0 else f'_{i+1}'}") for i in range(5)) if k]
+    if not chei:
+        return None
+    with _lock_chei_cautare:
+        start = _idx_cheie_cautare % len(chei)
+        _idx_cheie_cautare = (start + 1) % len(chei)
+    chei_rotate = chei[start:] + chei[:start]
+    for cheie in chei_rotate:
         try:
             from google import genai
             from google.genai import types
