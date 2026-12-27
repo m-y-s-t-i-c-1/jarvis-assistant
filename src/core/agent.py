@@ -148,6 +148,7 @@ def agent_loop(
     unelte = get_unelte_pentru_gemini(doar_functiile=unelte_permise)
     a_facut_deja_retry_fortat = False
     a_folosit_tool_in_aceasta_tura = _unealta_deja_rulata(istoric)
+    lungime_inainte = len(istoric)
 
     # FIX: după MAX_PASI runde de unelte, rezultatele ultimei runde rămâneau fără răspuns al modelului
     # (istoric terminat cu function_response) și utilizatorul primea doar „buclă lungă". Dăm un
@@ -281,6 +282,8 @@ def agent_loop(
                 try:
                     rezultat = ruleaza_functie(apel.name, argumente)
                 except FailSafeOprit as e:
+                    del istoric[lungime_inainte:]
+                    istoric.append(types.Content(role="model", parts=[types.Part(text=str(e))]))
                     return str(e)
                 if "eroare" not in rezultat:
                     a_folosit_tool_in_aceasta_tura = True
@@ -422,6 +425,7 @@ def agent_loop_streaming(
     a_facut_deja_retry_fortat = False
     a_folosit_tool_in_aceasta_tura = _unealta_deja_rulata(istoric)
     fortare_unelte = False
+    lungime_inainte = len(istoric)
 
     # FIX: după MAX_PASI runde de unelte, rezultatele ultimei runde rămâneau fără răspuns al modelului
     # (istoric terminat cu function_response) și utilizatorul primea doar „buclă lungă". Dăm un
@@ -590,6 +594,8 @@ def agent_loop_streaming(
                     try:
                         rezultat = ruleaza_functie(apel.name, argumente)
                     except FailSafeOprit as e:
+                        del istoric[lungime_inainte:]
+                        istoric.append(types.Content(role="model", parts=[types.Part(text=str(e))]))
                         if la_propozitie_gata:
                             _emite(str(e))
                         return str(e)

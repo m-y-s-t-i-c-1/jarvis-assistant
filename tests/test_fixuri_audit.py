@@ -432,6 +432,44 @@ def test_control_ecran_raporteaza_distinct_failsafe(monkeypatch):
         ruleaza_functie("muta_mouse", {"x": 10, "y": 20})
 
 
+def test_agent_failsafe_nu_lasa_function_call_orfan_in_istoric(monkeypatch):
+    from types import SimpleNamespace
+    from google.genai import types
+    from src.core import agent
+    from src.core.registry import FailSafeOprit
+
+    fc = SimpleNamespace(name="muta_mouse", args={"x": 10, "y": 20})
+    parte_fc = SimpleNamespace(text=None, function_call=fc, thought=False)
+    raspuns_fc = SimpleNamespace(
+        candidates=[SimpleNamespace(content=types.Content(role="model", parts=[types.Part(function_call=types.FunctionCall(name="muta_mouse", args={"x": 10, "y": 20}))]))],
+        text="",
+    )
+    client = MagicMock()
+    client.chats.create.return_value.send_message.return_value = raspuns_fc
+
+    monkeypatch.setattr(agent, "trece_prin_securitate", lambda *a, **k: (True, ""))
+    monkeypatch.setattr(agent, "ruleaza_functie", lambda *a, **k: (_ for _ in ()).throw(FailSafeOprit("Acțiune oprită de FailSafe")))
+
+    istoric = [types.Content(role="user", parts=[types.Part(text="mută mouse")])]
+    rez = agent.agent_loop(client, "gemini-test", "sys", istoric)
+    assert "FailSafe" in rez
+    assert [c.role for c in istoric] == ["user", "model"]
+    assert all(getattr(p, "function_call", None) is None for p in istoric[-1].parts)
+    assert "FailSafe" in (istoric[-1].parts[0].text or "")
+
+    # Același lucru pentru agent_loop_streaming
+    chunk = SimpleNamespace(candidates=[SimpleNamespace(content=SimpleNamespace(parts=[parte_fc]))])
+    client_s = MagicMock()
+    client_s.chats.create.return_value.send_message_stream.return_value = [chunk]
+    istoric_s = [types.Content(role="user", parts=[types.Part(text="mută mouse")])]
+    rostite = []
+    rez_s = agent.agent_loop_streaming(client_s, "gemini-test", "sys", istoric_s, la_propozitie_gata=rostite.append)
+    assert "FailSafe" in rez_s
+    assert [c.role for c in istoric_s] == ["user", "model"]
+    assert all(getattr(p, "function_call", None) is None for p in istoric_s[-1].parts)
+    assert any("FailSafe" in r for r in rostite)
+
+
 # ── sw.js: nu cache-uiește /api/ și bump la v3 ──────────────────────────────────
 def test_sw_nu_cacheuieste_api():
     from pathlib import Path
