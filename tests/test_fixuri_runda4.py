@@ -15,6 +15,23 @@ def test_detectie_halucinatie_pe_propozitie(text, suspect):
     assert agent._raspunsul_pare_suspect(text) is suspect
 
 
+@pytest.mark.parametrize("text", [
+    "Este ora 14:30.", "Ora exactă 14:00", "Sunt orele 18", "Acum e ora 9:05",
+    "Azi este 27 decembrie 2026", "Astăzi este duminică", "Suntem în anul 2026",
+    "Am deschis Firefox", "Nu am deschis nimic. Este ora exactă 14:00.",
+])
+def test_anti_halucinatie_prinde_ore_si_date_cu_mai_multe_cifre(text):
+    assert agent._raspunsul_pare_suspect(text) is True
+
+
+@pytest.mark.parametrize("text", [
+    "Suntem în contact.", "Am deschis un subiect interesant.",
+    "Mă bucur că suntem în aceeași echipă.", "Azi este o zi bună pentru a învăța.",
+])
+def test_anti_halucinatie_nu_se_declanseaza_pe_raspunsuri_banale(text):
+    assert agent._raspunsul_pare_suspect(text) is False
+
+
 def _taie(text):
     buf, out = text, []
     while True:

@@ -22,8 +22,9 @@ MAX_PASI = 5  # plasă de siguranță, ca să nu rămânem blocați într-o bucl
 # incidental "deschise").
 _PATTERN_HALUCINATIE = re.compile(
     r"\b(?:"
-    r"(?:ora exact[aă]|este ora|e ora|sunt orele)\s+\d"
-    r"|(?:data de (?:azi|ast[aă]zi)|ast[aă]zi este|azi este)\s+(?:luni|mar[tț]i|miercuri|joi|vineri|s[aâ]mb[aă]t[aă]|duminic[aă]|\d)"
+    r"(?:ora exact[aă]|este ora|e ora|sunt orele)\s+\d+"
+    r"|(?:data de (?:azi|ast[aă]zi)|ast[aă]zi este|azi este)\s+"
+    r"(?:luni|mar[tț]i|miercuri|joi|vineri|s[aâ]mb[aă]t[aă]|duminic[aă]|\d+)"
     r"|suntem [iî]n\s+(?:anul\s+\d{4}|\d{4}|ianuarie|februarie|martie|aprilie|mai|iunie|iulie|august|septembrie|octombrie|noiembrie|decembrie)"
     r"|am (?:pornit|lansat|deschis|rulat)\s+(?:aplica[tț]ia|browserul|editorul|terminalul|serverul|comanda|scriptul|testele|fi[sș]ierul|proiectul|vs\s*code|firefox|chrome|chromium|vivaldi|kitty|alacritty)"
     r")\b",
