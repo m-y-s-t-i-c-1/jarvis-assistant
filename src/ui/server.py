@@ -459,6 +459,11 @@ async def websocket_endpoint(ws: WebSocket):
                     intrare["event"].set()
                 continue
 
+            if tip == "sterge_istoric":
+                with _LOCK_AGENT:
+                    istoric.clear()
+                continue
+
             if tip == "mesaj":
                 text_user = payload.get("text", "")
                 # FIX: un `text` non-șir (număr, listă, null) făcea .strip() să arunce, iar excepția

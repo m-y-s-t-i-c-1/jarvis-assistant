@@ -470,6 +470,16 @@ def test_agent_failsafe_nu_lasa_function_call_orfan_in_istoric(monkeypatch):
     assert any("FailSafe" in r for r in rostite)
 
 
+# ── index_v2.html: Markdown + sterge_istoric ────────────────────────────────────
+def test_index_v2_randeaza_markdown_si_sterge_istoric_pe_server():
+    from pathlib import Path
+    radacina = Path(__file__).resolve().parents[1]
+    html = (radacina / "src/ui/static/index_v2.html").read_text(encoding="utf-8")
+    srv = (radacina / "src/ui/server.py").read_text(encoding="utf-8")
+    assert "randeazaMarkdown" in html and "DOMPurify" in html
+    assert "sterge_istoric" in html and "sterge_istoric" in srv
+
+
 # ── sw.js: nu cache-uiește /api/ și bump la v3 ──────────────────────────────────
 def test_sw_nu_cacheuieste_api():
     from pathlib import Path
