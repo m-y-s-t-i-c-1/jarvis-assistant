@@ -460,8 +460,10 @@ async def websocket_endpoint(ws: WebSocket):
                 continue
 
             if tip == "sterge_istoric":
-                with _LOCK_AGENT:
-                    istoric.clear()
+                def _sterge_istoric():
+                    with _LOCK_AGENT:
+                        istoric.clear()
+                await asyncio.get_running_loop().run_in_executor(None, _sterge_istoric)
                 continue
 
             if tip == "mesaj":
