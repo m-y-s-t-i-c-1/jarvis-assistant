@@ -163,11 +163,17 @@ def proceseaza(
             )
             db.salveaza_rezumat_sesiune(sesiune_id, text_rezumat)
 
-        # Inserăm rezumatul ca primul mesaj în istoricul nou
+        # Inserăm rezumatul ca primul mesaj în istoricul nou; dacă următorul mesaj
+        # este tot "user", intercalăm o confirmare "model" pentru alternanță strictă.
         mesaj_rezumat = types.Content(
             role="user",
             parts=[types.Part(text=f"[Rezumat conversație anterioară]: {text_rezumat}")]
         )
+        if istoric_nou and getattr(istoric_nou[0], "role", None) == "user":
+            istoric_nou.insert(0, types.Content(
+                role="model",
+                parts=[types.Part(text="Am înțeles contextul anterior.")],
+            ))
         istoric_nou.insert(0, mesaj_rezumat)
 
         print(f"[Context] Rezumat generat: {text_rezumat[:100]}...")

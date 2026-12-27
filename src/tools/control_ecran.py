@@ -62,6 +62,13 @@ def _cere_pyautogui():
         )
 
 
+def _eroare_ecran(prefix: str, exc: Exception) -> str:
+    """Mesaj distinct pentru pyautogui.FailSafeException (mouse în colțul ecranului)."""
+    if pyautogui is not None and isinstance(exc, getattr(pyautogui, "FailSafeException", ())):
+        return "Acțiune oprită de FailSafe (mouse-ul a fost mutat în colțul ecranului)."
+    return f"{prefix}: {str(exc)}"
+
+
 @unealta(
     description=(
         "Mută cursorul mouse-ului la o poziție exactă pe ecran, fără click. "
@@ -85,7 +92,7 @@ def muta_mouse(x: int, y: int, durata: float = 0.3):
         pyautogui.moveTo(int(x), int(y), duration=float(durata))
         return f"Mouse mutat la ({x}, {y})."
     except Exception as e:
-        return f"Eroare la mutarea mouse-ului: {str(e)}"
+        return _eroare_ecran("Eroare la mutarea mouse-ului", e)
 
 
 @unealta(
@@ -122,7 +129,7 @@ def click_la_pozitie(x: int, y: int, tip: str = "stanga"):
             pyautogui.click()
         return f"Click ({tip}) executat la ({x}, {y})."
     except Exception as e:
-        return f"Eroare la click: {str(e)}"
+        return _eroare_ecran("Eroare la click", e)
 
 
 @unealta(
@@ -158,7 +165,7 @@ def scrie_text(text: str, interval: float = 0.02):
                            check=True, timeout=60)
         return f"Text scris ({len(text)} caractere)."
     except Exception as e:
-        return f"Eroare la scriere: {str(e)}"
+        return _eroare_ecran("Eroare la scriere", e)
 
 
 @unealta(
@@ -193,7 +200,7 @@ def apasa_tasta(tasta: str):
             pyautogui.press(parti[0])
         return f"Tastă apăsată: {tasta}."
     except Exception as e:
-        return f"Eroare la apăsarea tastei: {str(e)}"
+        return _eroare_ecran("Eroare la apăsarea tastei", e)
 
 
 @unealta(
@@ -215,7 +222,7 @@ def deruleaza(cantitate: int):
         pyautogui.scroll(int(cantitate))
         return f"Derulat {cantitate} unități."
     except Exception as e:
-        return f"Eroare la derulare: {str(e)}"
+        return _eroare_ecran("Eroare la derulare", e)
 
 
 @unealta(
@@ -233,4 +240,4 @@ def status_ecran():
         x, y = pyautogui.position()
         return f"Rezoluție ecran: {latime}x{inaltime}. Cursor la: ({x}, {y})."
     except Exception as e:
-        return f"Eroare: {str(e)}"
+        return _eroare_ecran("Eroare", e)

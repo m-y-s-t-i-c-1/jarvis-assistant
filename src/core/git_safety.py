@@ -49,6 +49,20 @@ def _motiv_curat(motiv) -> str:
     return "".join(c for c in text if c.isprintable())[:200]
 
 
+_MAX_REFURI_PASTRATE = 50
+
+
+def _curata_refuri_vechi(radacina: str, limita: int = _MAX_REFURI_PASTRATE) -> None:
+    """Șterge refurile refs/jarvis-safety/* mai vechi decât ultimele `limita`, ca git gc să poată recupera spațiul."""
+    try:
+        iesire = _git(["for-each-ref", "--sort=-refname", "--format=%(refname)", _REF_PREFIX], radacina)
+        refuri = [r for r in iesire.splitlines() if r.strip()]
+        for ref_vechi in refuri[limita:]:
+            _git(["update-ref", "-d", ref_vechi], radacina)
+    except Exception:
+        pass
+
+
 def creeaza_checkpoint(motiv: str, cale_repo: str = ".") -> str:
     """
     Creează un checkpoint Git neintruziv înainte de o acțiune riscantă. Nu modifică
@@ -106,6 +120,7 @@ def creeaza_checkpoint(motiv: str, cale_repo: str = ".") -> str:
         hash_checkpoint = _git(comanda, radacina, env_commit)
         _git(["update-ref", f"{_REF_PREFIX}/{datetime.now():%Y%m%d-%H%M%S}-{hash_checkpoint[:7]}",
               hash_checkpoint], radacina)
+        _curata_refuri_vechi(radacina)
 
         _logheaza_checkpoint(hash_checkpoint, _motiv_curat(motiv))
         print(f"[Git Safety Net] Checkpoint creat: {hash_checkpoint[:10]} ({_motiv_curat(motiv)[:80]})")

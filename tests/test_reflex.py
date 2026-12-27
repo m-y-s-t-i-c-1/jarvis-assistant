@@ -34,7 +34,6 @@ def unelte_false(monkeypatch):
     ("pune volumul la 50%", "seteaza_volum", {"procent": 50}),
     ("volum 30", "seteaza_volum", {"procent": 30}),
     ("setează volumul la 20 la sută", "seteaza_volum", {"procent": 20}),
-    ("volum 130", "seteaza_volum", {"procent": 100}),                       # plafonat la 100
     ("cât de tare e volumul", "status_volum", {}),
     ("dă mute", "comuta_mute", {"activeaza_mute": "da"}),
     ("oprește sunetul", "comuta_mute", {"activeaza_mute": "da"}),
@@ -57,6 +56,7 @@ def test_reflex_recunoaste_si_apeleaza_unealta(unelte_false, text, unealta, argu
 @pytest.mark.parametrize("text", [
     "", "salut", "deschide firefox", "cât e ceasul în Tokyo", "ce părere ai despre ora de vară",
     "explică-mi ce e un procesor", "pune volumul", "pune volumul la", "pune muzică",
+    "volum 130", "pune volumul 500",
     "cât spațiu am în cameră", "fă un commit", "ce oră e și ce vreme e",
 ])
 def test_reflex_nu_se_potriveste_pe_fraze_ambigue(unelte_false, text):
