@@ -6,7 +6,10 @@ import threading
 from dotenv import load_dotenv
 from google import genai
 from google.genai import types
-from groq import Groq
+try:
+    from groq import Groq
+except ImportError:  # Groq e doar fallback opțional
+    Groq = None
 
 from src import tools  # noqa: F401
 from src.core.agent import agent_loop
@@ -62,9 +65,9 @@ def urmatorul_client():
 
 
 groq_key    = os.getenv("GROQ_API_KEY")
-groq_client = Groq(api_key=groq_key) if groq_key else None
+groq_client = Groq(api_key=groq_key) if (groq_key and Groq) else None
 
-GROQ_MODEL   = "llama-3.3-70b-versatile"
+GROQ_MODEL   = os.getenv("GROQ_MODEL", "llama-3.3-70b-versatile")
 
 SYSTEM_PROMPT_BAZA = """Tu ești Jarvis, un asistent AI personal extrem de inteligent, polivalent și loial.
 
@@ -124,25 +127,36 @@ def _este_eroare_temporara(e: Exception) -> bool:
     orice eroare care conținea ex. "max_tokens=5000" sau un ID cu "429"
     era tratată greșit ca temporară (și invers, o eroare reală cu cod în
     atribut dar fără cod în text nu era recunoscută). Acum verificăm întâi
-    atributul de cod al excepției (google.genai: .code / .status_code),
-    apoi cuvinte întregi în mesaj.
+    atributul de cod al excepției (google.genai: .code / .status_code) și,
+    dacă există, decizia e finală; abia fără cod numeric căutăm codul în mesaj,
+    și doar în poziții semnificative (început de mesaj / după status|code|http).
     """
     if EXCEPTII_RETEA and isinstance(e, EXCEPTII_RETEA):
         return True
 
+    mesaj_eroare = str(e)
+    mesaj_upper = mesaj_eroare.upper()
+    cheie_invalida = re.search(r"API[ _]KEY[ _](NOT VALID|INVALID|EXPIRED)", mesaj_upper)
+
     for atribut in ("code", "status_code"):
         cod = getattr(e, atribut, None)
-        if isinstance(cod, int) and cod in ERORI_FALLBACK:
+        if isinstance(cod, int):
+            if cod in ERORI_FALLBACK:
+                return True
+            # Cod numeric cunoscut = decizia e finală (nu mai căutăm numere în mesaj).
+            # Excepție: 400 cu cheie invalidă/expirată -> încercăm cheia următoare.
+            return bool(cod == 400 and cheie_invalida)
+
+    # Fără cod numeric: acceptăm codul doar la începutul mesajului ("503 UNAVAILABLE...")
+    # sau după "status"/"code"/"http" — nu orice număr izolat ("limit 500 tokens").
+    for cod in ERORI_FALLBACK:
+        if re.match(rf"\s*{cod}(?!\d)", mesaj_eroare) or re.search(
+            rf"(?i)(?:status|code|http)\D{{0,4}}{cod}(?!\d)", mesaj_eroare
+        ):
             return True
 
-    mesaj_eroare = str(e)
-    if any(re.search(rf"(?<!\d){cod}(?!\d)", mesaj_eroare) for cod in ERORI_FALLBACK):
-        return True
-
-    mesaj_upper = mesaj_eroare.upper()
-    # FIX: o cheie invalidă/expirată vine ca 400 INVALID_ARGUMENT („API key not valid" /
-    # API_KEY_INVALID / „API key expired"); nu e fatală pentru tură — încercăm cheia următoare.
-    if re.search(r"API[ _]KEY[ _](NOT VALID|INVALID|EXPIRED)", mesaj_upper):
+    # O cheie invalidă/expirată vine ca 400 INVALID_ARGUMENT; nu e fatală pentru tură.
+    if cheie_invalida:
         return True
     return any(marcaj in mesaj_upper for marcaj in _MARCAJE_TEMPORARE)
 
@@ -184,8 +198,9 @@ def _ruleaza_gemini_apoi_restul(istoric: list, system_prompt: str) -> str:
     clasificată drept "unelte" de router.py, și ca ultimă plasă și pentru
     celelalte categorii, dacă NVIDIA specializat + Groq eșuează.
     """
-    for _ in range(len(_gemini_clienti)):
-        client_curent = urmatorul_client()
+    # next() e partajat cu thread-urile de fundal; parcurgem fiecare client distinct o dată.
+    _start = _gemini_clienti.index(urmatorul_client())
+    for client_curent in _gemini_clienti[_start:] + _gemini_clienti[:_start]:
         try:
             return agent_loop(client_curent, GEMINI_MODEL, system_prompt, istoric)
         except Exception as e:
@@ -225,6 +240,7 @@ def _ruleaza_gemini_apoi_restul(istoric: list, system_prompt: str) -> str:
 # răspuns scurt de continuare ("da", "nu", "ok") nu se reclasifică de la
 # zero, moștenește categoria turei precedente. (Task 6.7)
 _ultima_categorie: str = "unelte"  # implicit "unelte" — cea mai sigură presupunere inițială
+_lock_categorie = threading.Lock()
 
 # System prompt separat pentru NVIDIA (fallback text, FĂRĂ unelte reale).
 AVERTISMENT_NVIDIA_FARA_UNELTE = """IMPORTANT — citește cu atenție înainte să răspunzi:
@@ -290,7 +306,7 @@ def _asigura_raspuns_in_istoric(istoric: list, text: str) -> None:
     """
     if not text or isinstance(text, RaspunsAvarie):
         return
-    if istoric and getattr(istoric[-1], "role", None) == "model":
+    if istoric and getattr(istoric[-1], "role", None) == "model" and _are_text(istoric[-1]):
         return
     istoric.append(types.Content(role="model", parts=[types.Part(text=text)]))
 
@@ -315,13 +331,15 @@ def ruleaza_cu_fallback(istoric: list, system_prompt: str) -> str:
     text_cerere = _ultimul_mesaj_utilizator(istoric)
 
     if este_raspuns_scurt_de_continuare(text_cerere):
-        categorie = _ultima_categorie
+        with _lock_categorie:
+            categorie = _ultima_categorie
         print(f"[Router] Răspuns scurt de continuare — păstrez categoria anterioară: '{categorie}'")
     else:
         categorie = clasifica(text_cerere)
         print(f"[Router] Cerere clasificată drept: '{categorie}'")
 
-    _ultima_categorie = categorie
+    with _lock_categorie:
+        _ultima_categorie = categorie
 
     if categorie == "unelte":
         text = _ruleaza_gemini_apoi_restul(istoric, system_prompt)
@@ -341,7 +359,8 @@ def ruleaza_cu_fallback(istoric: list, system_prompt: str) -> str:
         return rezultat
 
     print(f"[NVIDIA indisponibil pentru categoria '{categorie}' — trec pe Gemini]")
-    _ultima_categorie = "unelte"
+    with _lock_categorie:
+        _ultima_categorie = "unelte"
     text = _ruleaza_gemini_apoi_restul(istoric, system_prompt)
     _asigura_raspuns_in_istoric(istoric, text)
     return text
@@ -469,7 +488,7 @@ def bucla_text(istoric: list, sesiune_id: str, system_prompt: str):
             except Exception as e:
                 print(f"[Memorie] Extragere omisă: {e}")
 
-            # Consolidare autonomă la fiecare 10 mesaje (în fundal)
+            # Consolidare autonomă la fiecare CONSOLIDARE_LA_N_TURE ture (în fundal)
             try:
                 # FIX: `mesaje_total % 10` din DB sărea peste prag cu thread-uri concurente (text + voce);
                 # folosim un contor de ture, ca în persistenta_tura.py.
