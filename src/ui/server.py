@@ -90,14 +90,24 @@ SYSTEM_PROMPT_BAZA = personalizeaza(SYSTEM_PROMPT_BAZA)
 # ── State global ──────────────────────────────────────────────────────────────
 
 istoric       = []
-sesiune_id    = db.incepe_sesiune()
-SYSTEM_PROMPT = memorie.construieste_system_prompt(SYSTEM_PROMPT_BAZA)
+sesiune_id    = ""
+SYSTEM_PROMPT = SYSTEM_PROMPT_BAZA
 
 conexiuni_active: list[WebSocket] = []
 
-# FIX: sesiunea creată la import nu se marca niciodată închisă (main.py o face).
+
+def _asigura_sesiune() -> str:
+    """Inițializează sesiunea în DB și promptul o singură dată (la pornire sau la prima cerere, nu la import)."""
+    global sesiune_id, SYSTEM_PROMPT
+    if not sesiune_id:
+        sesiune_id = db.incepe_sesiune()
+        SYSTEM_PROMPT = memorie.construieste_system_prompt(SYSTEM_PROMPT_BAZA)
+    return sesiune_id
+
+
+# FIX: sesiunea creată la pornire nu se marca niciodată închisă (main.py o face).
 import atexit
-atexit.register(lambda: db.inchide_sesiune(sesiune_id))
+atexit.register(lambda: db.inchide_sesiune(sesiune_id) if sesiune_id else None)
 
 # ── App ───────────────────────────────────────────────────────────────────────
 
@@ -117,9 +127,14 @@ def _anunta_job_ui(job) -> None:
 @asynccontextmanager
 async def _la_pornire(_app):
     # Aici, nu în `__main__`: widget-ul pornește serverul importând `app`.
+    await asyncio.to_thread(_asigura_sesiune)
     await asyncio.to_thread(rag.sincronizeaza_din_db)
     porneste_thread_watcher(la_job_terminat=_anunta_job_ui)
-    yield
+    try:
+        yield
+    finally:
+        if sesiune_id:
+            await asyncio.to_thread(db.inchide_sesiune, sesiune_id)
 
 
 app = FastAPI(title="Jarvis UI", lifespan=_la_pornire)
@@ -247,6 +262,7 @@ def _ruleaza_reflex(mesaj_user: str):
 
 
 def _ruleaza_agent_blocat(mesaj_user: str) -> str:
+    _asigura_sesiune()
     mesaj_curent = types.Content(role="user", parts=[types.Part(text=mesaj_user)])
     istoric.append(mesaj_curent)
     try:
@@ -340,7 +356,7 @@ def api_stats():
         "hardware":   hardware,
         "db":         db.statistici(),
         "rag":        rag.statistici(),
-        "sesiune_id": sesiune_id,
+        "sesiune_id": _asigura_sesiune(),
         "oras":       ORAS,
     }
 
@@ -348,7 +364,7 @@ def api_stats():
 @app.get("/api/history")
 def api_history():  # `def` (nu async): citește din SQLite, rulează în thread pool
     """Ultimele 20 mesaje din sesiunea curentă."""
-    mesaje = db.incarca_sesiune(sesiune_id)
+    mesaje = db.incarca_sesiune(_asigura_sesiune())
     return {"mesaje": mesaje[-20:]}
 
 
@@ -374,6 +390,7 @@ def _memorie_in_fundal(text_user: str, raspuns: str) -> None:
 
 
 async def _proceseaza_mesaj(text_user: str):
+    _asigura_sesiune()
     await broadcast({"tip": "status", "stare": "thinking"})
 
     loop = asyncio.get_running_loop()  # FIX: get_event_loop() e deprecat în coroutine

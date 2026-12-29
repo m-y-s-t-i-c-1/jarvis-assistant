@@ -121,6 +121,7 @@ def _obtine_service():
         fd = os.open(_CALE_TOKEN, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
         with os.fdopen(fd, "w") as f:
             f.write(creds.to_json())
+        os.chmod(_CALE_TOKEN, 0o600)  # asigură 0600 și dacă fișierul exista deja dinainte
 
     _service = build("calendar", "v3", credentials=creds)
     return _service

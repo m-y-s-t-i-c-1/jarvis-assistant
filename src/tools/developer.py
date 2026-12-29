@@ -104,15 +104,15 @@ def _folder_sensibil(folder: str) -> str:
                     tinta = os.path.realpath(cale_elem)
                     if tinta == acasa or any(p in _DIRECTOARE_SENSIBILE for p in tinta.split(os.path.sep)) or os.path.basename(tinta) in _FISIERE_SENSIBILE:
                         return "conține un symlink către un director/fișier privat."
-            if set(dirs) & _DIRECTOARE_SENSIBILE:
-                return "conține un subdirector cu date private (.git/.ssh/.env...)."
+            if set(dirs) & (_DIRECTOARE_SENSIBILE - {".git"}):
+                return "conține un subdirector cu date private (.ssh/.aws/.env...)."
             if _FISIERE_SENSIBILE & set(fisiere):
                 return "conține fișiere secrete (.env / chei / credențiale)."
-            # Limităm adâncimea și sărim peste directoare mari de dependențe
+            # Limităm adâncimea și sărim peste directoare mari de dependențe și .git
             if rad.count(os.path.sep) - adancime_baza >= 3:
                 dirs.clear()
             else:
-                dirs[:] = [d for d in dirs if d not in {"node_modules", ".venv", "venv", "__pycache__"}]
+                dirs[:] = [d for d in dirs if d not in {".git", "node_modules", ".venv", "venv", "__pycache__"}]
     except OSError:
         return "nu pot verifica conținutul."
     return ""

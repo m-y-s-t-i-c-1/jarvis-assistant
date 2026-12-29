@@ -589,6 +589,18 @@ def test_apasa_tasta_ctrl_plus(monkeypatch):
     assert apeluri == [("ctrl", "+")]
 
 
+# ── developer: proiect cu .git este permis, dar .git direct nu ──────────────────
+def test_folder_sensibil_permite_proiect_cu_git(tmp_path):
+    from src.tools.developer import _folder_sensibil
+
+    site = tmp_path / "site"
+    site.mkdir()
+    (site / "index.html").write_text("<h1>hi</h1>")
+    (site / ".git").mkdir()
+    assert _folder_sensibil(str(site)) == ""
+    assert _folder_sensibil(str(site / ".git")) != ""
+
+
 # ── sw.js: nu cache-uiește /api/ și bump la v3 ──────────────────────────────────
 def test_sw_nu_cacheuieste_api():
     from pathlib import Path
