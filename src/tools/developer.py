@@ -77,6 +77,17 @@ def deschide_vscode(cale: str = "."):
 
 _DIRECTOARE_SENSIBILE = {".ssh", ".gnupg", ".aws", ".kube", ".docker", ".config", ".jarvis", ".git"}
 _FISIERE_SENSIBILE = {".env", "token.json", "credentials.json", "id_rsa", "id_ed25519"}
+_EXTENSII_SENSIBILE = (".pem", ".key", ".p12", ".pfx")
+
+
+def _e_nume_sensibil(nume: str) -> bool:
+    if nume == ".env.example":
+        return False
+    return (
+        nume in _FISIERE_SENSIBILE
+        or nume.startswith(".env.")
+        or nume.endswith(_EXTENSII_SENSIBILE)
+    )
 
 
 def _folder_sensibil(folder: str) -> str:
@@ -102,12 +113,16 @@ def _folder_sensibil(folder: str) -> str:
                 cale_elem = os.path.join(rad, nume)
                 if os.path.islink(cale_elem):
                     tinta = os.path.realpath(cale_elem)
-                    if tinta == acasa or any(p in _DIRECTOARE_SENSIBILE for p in tinta.split(os.path.sep)) or os.path.basename(tinta) in _FISIERE_SENSIBILE:
+                    if (
+                        tinta == acasa
+                        or any(p in _DIRECTOARE_SENSIBILE for p in tinta.split(os.path.sep))
+                        or _e_nume_sensibil(os.path.basename(tinta))
+                    ):
                         return "conține un symlink către un director/fișier privat."
             if set(dirs) & (_DIRECTOARE_SENSIBILE - {".git"}):
                 return "conține un subdirector cu date private (.ssh/.aws/.env...)."
-            if _FISIERE_SENSIBILE & set(fisiere):
-                return "conține fișiere secrete (.env / chei / credențiale)."
+            if any(_e_nume_sensibil(fn) for fn in fisiere):
+                return "conține fișiere secrete (.env* / chei / certificate)."
             # Limităm adâncimea și sărim peste directoare mari de dependențe și .git
             if rad.count(os.path.sep) - adancime_baza >= 3:
                 dirs.clear()
@@ -120,13 +135,17 @@ def _folder_sensibil(folder: str) -> str:
 
 _SCRIPT_SERVER_HTTP = """
 import functools, http.server, posixpath, sys, urllib.parse
-BLOCATE = {'.git', '.env', '.ssh', '.gnupg', '.aws', '.kube', '.docker', '.jarvis',
-           'token.json', 'credentials.json', 'id_rsa', 'id_ed25519'}
+DIR_BLOCATE = {'.git', '.ssh', '.gnupg', '.aws', '.kube', '.docker', '.jarvis'}
+FIS_BLOCATE = {'.env', 'token.json', 'credentials.json', 'id_rsa', 'id_ed25519'}
+EXT_BLOCATE = ('.pem', '.key', '.p12', '.pfx')
+def _sensibil(p):
+    if p == '.env.example': return False
+    return p in DIR_BLOCATE or p in FIS_BLOCATE or p.startswith('.env.') or p.endswith(EXT_BLOCATE)
 class HandlerSigur(http.server.SimpleHTTPRequestHandler):
     def _e_blocat(self):
         cale = urllib.parse.unquote(self.path.split('?', 1)[0].split('#', 1)[0])
         parti = [p for p in posixpath.normpath(cale).split('/') if p and p != '.']
-        return any(p in BLOCATE for p in parti)
+        return any(_sensibil(p) for p in parti)
     def do_GET(self):
         if self._e_blocat(): self.send_error(404); return
         super().do_GET()

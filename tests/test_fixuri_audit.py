@@ -602,10 +602,15 @@ def test_folder_sensibil_permite_proiect_cu_git(tmp_path):
 
 
 def test_http_server_script_blocheaza_git_si_env():
-    from src.tools.developer import _SCRIPT_SERVER_HTTP
+    from src.tools.developer import _SCRIPT_SERVER_HTTP, _e_nume_sensibil
     assert "'.git'" in _SCRIPT_SERVER_HTTP
-    assert "'.env'" in _SCRIPT_SERVER_HTTP
+    assert "'.env.'" in _SCRIPT_SERVER_HTTP
     assert "send_error(404)" in _SCRIPT_SERVER_HTTP
+    assert _e_nume_sensibil(".env.local")
+    assert _e_nume_sensibil(".env.production")
+    assert _e_nume_sensibil("cert.pem")
+    assert _e_nume_sensibil("id.key")
+    assert not _e_nume_sensibil(".env.example")
 
 
 # ── sw.js: nu cache-uiește /api/ și bump la v3 ──────────────────────────────────

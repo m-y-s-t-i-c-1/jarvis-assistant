@@ -102,8 +102,9 @@ def _asigura_sesiune() -> str:
     if not sesiune_id:
         with _lock_sesiune:
             if not sesiune_id:
-                sesiune_id = db.incepe_sesiune()
+                sid = db.incepe_sesiune()
                 SYSTEM_PROMPT = memorie.construieste_system_prompt(SYSTEM_PROMPT_BAZA)
+                sesiune_id = sid
     return sesiune_id
 
 

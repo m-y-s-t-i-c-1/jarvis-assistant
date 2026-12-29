@@ -16,8 +16,6 @@ import time
 import numpy as np
 from faster_whisper import WhisperModel
 
-from src.core.audio_io import SAMPLE_RATE
-
 # Configurare model — 'small' e echilibrul recomandat pentru CPU
 DIMENSIUNE_MODEL = "small"
 
