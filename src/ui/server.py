@@ -22,7 +22,6 @@ from dotenv import load_dotenv
 
 from fastapi import FastAPI, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, FileResponse, PlainTextResponse
-from fastapi.staticfiles import StaticFiles
 import uvicorn
 
 load_dotenv()
@@ -32,7 +31,7 @@ from src.core.agent import agent_loop
 from src.core.avarie import RaspunsAvarie
 from src.core.database import db
 from src.core.rotatie import RotatieSigura
-from src.core.config import UTILIZATOR, ORAS, personalizeaza, GEMINI_MODEL
+from src.core.config import ORAS, personalizeaza, GEMINI_MODEL
 from src.core import reflex
 from src.core.memory import memorie
 from src.core.rag import rag
@@ -94,14 +93,17 @@ sesiune_id    = ""
 SYSTEM_PROMPT = SYSTEM_PROMPT_BAZA
 
 conexiuni_active: list[WebSocket] = []
+_lock_sesiune = threading.Lock()
 
 
 def _asigura_sesiune() -> str:
     """Inițializează sesiunea în DB și promptul o singură dată (la pornire sau la prima cerere, nu la import)."""
     global sesiune_id, SYSTEM_PROMPT
     if not sesiune_id:
-        sesiune_id = db.incepe_sesiune()
-        SYSTEM_PROMPT = memorie.construieste_system_prompt(SYSTEM_PROMPT_BAZA)
+        with _lock_sesiune:
+            if not sesiune_id:
+                sesiune_id = db.incepe_sesiune()
+                SYSTEM_PROMPT = memorie.construieste_system_prompt(SYSTEM_PROMPT_BAZA)
     return sesiune_id
 
 
@@ -390,7 +392,7 @@ def _memorie_in_fundal(text_user: str, raspuns: str) -> None:
 
 
 async def _proceseaza_mesaj(text_user: str):
-    _asigura_sesiune()
+    await asyncio.to_thread(_asigura_sesiune)
     await broadcast({"tip": "status", "stare": "thinking"})
 
     loop = asyncio.get_running_loop()  # FIX: get_event_loop() e deprecat în coroutine

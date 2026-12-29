@@ -24,7 +24,7 @@ import threading
 from datetime import datetime, timedelta
 from google.genai import types
 from src.core.database import db
-from src.core.config import UTILIZATOR, personalizeaza, GEMINI_MODEL
+from src.core.config import personalizeaza, GEMINI_MODEL
 from src.core.memory import e_suspect_de_injectie
 from src.core.rag import rag
 

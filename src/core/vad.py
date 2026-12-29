@@ -28,7 +28,6 @@ import os
 import threading
 from collections import deque
 import numpy as np
-import sounddevice as sd
 import torch
 
 from src.core.audio_io import SAMPLE_RATE, safe_input_stream

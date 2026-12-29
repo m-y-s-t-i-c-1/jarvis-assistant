@@ -22,7 +22,8 @@ google-auth-httplib2
 # --- Server / UI ---
 fastapi
 uvicorn
-pywebview
+# Opțional, doar pentru widget-ul desktop (`python -m src.ui.widget`):
+# pywebview
 
 # --- Voce / audio / control ecran ---
 sounddevice

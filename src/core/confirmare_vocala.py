@@ -17,7 +17,7 @@ import re
 import time
 import unicodedata
 
-from src.core.config import UTILIZATOR, personalizeaza
+from src.core.config import UTILIZATOR
 
 MAX_INCERCARI = 3
 MAX_CUVINTE_RASPUNS = 5   # un răspuns mai lung nu e o confirmare clară

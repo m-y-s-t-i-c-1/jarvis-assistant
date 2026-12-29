@@ -118,6 +118,27 @@ def _folder_sensibil(folder: str) -> str:
     return ""
 
 
+_SCRIPT_SERVER_HTTP = """
+import functools, http.server, posixpath, sys, urllib.parse
+BLOCATE = {'.git', '.env', '.ssh', '.gnupg', '.aws', '.kube', '.docker', '.jarvis',
+           'token.json', 'credentials.json', 'id_rsa', 'id_ed25519'}
+class HandlerSigur(http.server.SimpleHTTPRequestHandler):
+    def _e_blocat(self):
+        cale = urllib.parse.unquote(self.path.split('?', 1)[0].split('#', 1)[0])
+        parti = [p for p in posixpath.normpath(cale).split('/') if p and p != '.']
+        return any(p in BLOCATE for p in parti)
+    def do_GET(self):
+        if self._e_blocat(): self.send_error(404); return
+        super().do_GET()
+    def do_HEAD(self):
+        if self._e_blocat(): self.send_error(404); return
+        super().do_HEAD()
+port, folder = int(sys.argv[1]), sys.argv[2]
+handler = functools.partial(HandlerSigur, directory=folder)
+http.server.ThreadingHTTPServer(('127.0.0.1', port), handler).serve_forever()
+""".strip()
+
+
 @unealta(
     description=(
         "Pornește un server HTTP local folosind Python. Util pentru a servi "
@@ -180,9 +201,9 @@ def porneste_server_http(port: int = 8000, folder: str = "."):
         # FIX: "python" nu există pe multe sisteme (doar "python3");
         # sys.executable e interpretorul care rulează deja Jarvis.
         proces = subprocess.Popen(
-            # FIX: fără --bind, http.server ascultă pe TOATE interfețele (0.0.0.0): folderul
-            # (implicit chiar rădăcina proiectului, cu .env) devenea vizibil oricui din rețeaua locală.
-            [sys.executable, "-m", "http.server", str(port), "--bind", "127.0.0.1", "--directory", folder],
+            # FIX: fără --bind, http.server ascultă pe TOATE interfețele (0.0.0.0);
+            # în plus, un handler propriu blochează cu 404 /.git/*, /.env etc.
+            [sys.executable, "-c", _SCRIPT_SERVER_HTTP, str(port), folder],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
         )

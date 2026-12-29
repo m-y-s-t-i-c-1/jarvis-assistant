@@ -46,7 +46,7 @@ from dotenv import load_dotenv
 from google import genai
 from google.genai import types
 from src.core.registry import unealta
-from src.core.config import UTILIZATOR, personalizeaza, GEMINI_MODEL
+from src.core.config import personalizeaza, GEMINI_MODEL
 
 load_dotenv()
 

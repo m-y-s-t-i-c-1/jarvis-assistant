@@ -22,7 +22,6 @@ Utilizare:
     mesaje = db.incarca_sesiune(sesiune_id)
 """
 
-import os
 import sqlite3
 from contextlib import contextmanager
 import uuid
