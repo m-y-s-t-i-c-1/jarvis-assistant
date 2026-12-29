@@ -291,6 +291,7 @@ def agent_loop(
             parti_raspuns.append(
                 types.Part(
                     function_response=types.FunctionResponse(
+                        id=getattr(apel, "id", None),
                         name=apel.name,
                         response=rezultat
                     )
@@ -605,6 +606,7 @@ def agent_loop_streaming(
                 parti_raspuns.append(
                     types.Part(
                         function_response=types.FunctionResponse(
+                            id=getattr(apel, "id", None),
                             name=apel.name,
                             response=rezultat
                         )
