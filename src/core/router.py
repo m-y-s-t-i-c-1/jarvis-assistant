@@ -88,7 +88,7 @@ CUVINTE_UNELTE = (
 # „caută X" e o cerere de căutare doar ca imperativ la începutul mesajului sau cu un complement clar;
 # „cum se caută într-o listă" e o întrebare de cod.
 _PATTERN_CAUTA = re.compile(
-    r"^\W*(?:(?:jarvis|te rog)\W+)*(?:cauta|scrie)(?!\w)|(?<!\w)(?:cauta-mi|cauta (?:ceva|despre)|sa cauti)(?!\w)"
+    r"^\W*(?:(?:jarvis|te rog)\W+)*cauta(?!\w)|(?<!\w)(?:cauta-mi|cauta (?:ceva|despre)|sa cauti)(?!\w)"
 )
 
 # Cuvinte care indică o întrebare tehnică / de cod (fără unealtă)

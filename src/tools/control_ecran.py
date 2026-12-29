@@ -187,7 +187,13 @@ def apasa_tasta(tasta: str):
     """Apasă o tastă sau o combinație de taste."""
     try:
         _cere_pyautogui()
-        parti = [p.strip() for p in tasta.lower().split("+") if p.strip()]
+        tasta_curata = tasta.lower().strip()
+        if tasta_curata == "+":
+            parti = ["+"]
+        elif tasta_curata.endswith("++"):
+            parti = [p.strip() for p in tasta_curata[:-1].split("+") if p.strip()] + ["+"]
+        else:
+            parti = [p.strip() for p in tasta_curata.split("+") if p.strip()]
         if not parti:
             return "Nicio tastă specificată."
         # FIX: pyautogui ignoră tăcut tastele necunoscute, iar funcția raporta „Tastă apăsată".

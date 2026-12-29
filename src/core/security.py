@@ -76,13 +76,13 @@ BLACKLIST_PATTERNS = [
     # "asphalt", "rm -f" bloca "confirm -f"/"perform -rf", "exec " bloca
     # "execute"-uri etc. Acum (?<![\w-]) / \b ancorează la cuvânt întreg.
     # FIX: `-[rRfF]+` imediat după `rm` lăsa să treacă `rm -vrf`, `rm -v -rf`, `rm -iR`.
-    r"(?<![\w-])rm\s+(?:-\w+\s+)*-\w*[rRfF]\w*",  # rm -rf și variante
-    r"(?<![\w-])rm\s+--recursive",  # rm --recursive
+    r"(?<![\w-])rm\b[^\n;&|]*\s-\w*[rRfF]\w*",  # rm -rf, rm foo -rf și variante
+    r"(?<![\w-])rm\b[^\n;&|]*\s--recursive",  # rm --recursive (indiferent de poziție)
     r":\s*\(\s*\)\s*\{.*\}",         # fork bomb
     r"\bmkfs\.",                    # formatare disc
     r"\bdd\s+if=",                  # dd (suprascrierea discului)
     r">\s*/dev/(sd|nvme|vd)",       # scriere directă pe disc
-    r"\bchmod\s+-R\s+777",          # permisiuni globale nesigure
+    r"\bchmod\b[^\n;&|]*\s0?777\b",          # permisiuni 777/0777 (indiferent de ordinea flagurilor)
     r"\bchown\s+-R.*root",          # schimbare owner la root recursiv
     r"\bsudo\s+rm\b",              # rm cu sudo
     _PATTERN_OPRIRE,  # oprire/restart sistem
@@ -130,6 +130,14 @@ BLACKLIST_PATTERNS = [
     r">>?\s*/(?:etc|boot|usr|bin|sbin|lib\w*)/",          # scriere în directoare de sistem
     r"\bsystemctl\s+(?!--user)(?:\w+\s+)*(?:stop|disable|mask)\b",  # oprire servicii de sistem (nu --user)
     r"\bmv\b[^\n;&|]*\s/dev/null\b",                    # mv ceva /dev/null (distruge fișierul)
+    r"(?:^|[;&|]\s*)(?:/\S*/)?(?:ba|z|da|k)?sh\s+-c\b",   # sh -c / bash -c
+    r"\benv\s+(?:\S+\s+)*(?:/\S*/)?(?:ba|z|da|k)?sh\b",   # env sh / env bash
+    r"\bxargs\s+[^\n;&|]*\brm\b",                         # xargs rm
+    r"\bawk\b[^\n;&|]*\bsystem\s*\(",                     # awk 'BEGIN{system(...)}'
+    r"\bnc\b[^\n;&|]*\s-e\b",                             # nc -e (reverse shell)
+    r"\bkill\b[^\n;&|]*\s(?:-9\s+)?1(?:\s|$)",            # kill -9 1 (init/PID 1)
+    r"\b(?:mv|scp)\b[^\n;&|]*(?:~|\$HOME|/home/[^\s/]+)?/\.ssh\b",  # mutare/exfiltrare ~/.ssh
+    r"\bgit\s+stash\s+(?:drop|clear)\b",                  # ștergere ireversibilă stash
 ]
 
 # Pre-compilăm regex-urile o dată la import, nu la fiecare apel

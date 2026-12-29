@@ -51,9 +51,9 @@ ALIAS_COMENZI = {
     "lista_fisiere": ["ls", "-la"],
     "spatiu_disc": ["df", "-h"],
     "memorie_ram": ["free", "-h"],
-    # FIX: `ps aux` e sortat după PID; cu max_linii=35 se vedeau doar procesele vechi (systemd,
-    # kthreadd), nu cele care consumă CPU. Sortăm descrescător după CPU.
-    "procese_active": ["ps", "aux", "--sort=-%cpu"],
+    # FIX: `ps aux` e sortat după PID și expune argumentele CLI (pot conține tokenuri/parole).
+    # Folosim doar numele executabilului (`comm`), sortat descrescător după CPU.
+    "procese_active": ["ps", "-eo", "pid,ppid,user,%cpu,%mem,comm", "--sort=-%cpu"],
     "timp_functionare": ["uptime"],
     "utilizator_curent": ["whoami"],
     "director_curent": ["pwd"],

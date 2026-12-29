@@ -127,9 +127,11 @@ def creeaza_checkpoint(motiv: str, cale_repo: str = ".") -> str:
         return hash_checkpoint
 
     except FileNotFoundError:
-        return ""  # git nu e instalat — nimic de făcut
-    except Exception:
-        return ""  # nu repo / timeout / orice altă eroare — nu blocăm acțiunea reală
+        print("[Git Safety Net] Avertisment: comanda 'git' lipsește — checkpoint nesalvat.")
+        return ""
+    except Exception as e:
+        print(f"[Git Safety Net] Avertisment: nu am putut crea checkpoint ({e}).")
+        return ""
     finally:
         if index_tmp:
             try:

@@ -237,8 +237,12 @@ def _ruleaza_reflex(mesaj_user: str):
     """Cereri banale (ora, volum, status) fără LLM. Întoarce răspunsul sau None."""
     raspuns = reflex.incearca(mesaj_user)
     if raspuns is not None:
-        with _LOCK_AGENT:
-            reflex.adauga_in_istoric(istoric, mesaj_user, raspuns)
+        # Nu blocăm reflexul 60s dacă agentul așteaptă o confirmare în UI
+        if _LOCK_AGENT.acquire(blocking=False):
+            try:
+                reflex.adauga_in_istoric(istoric, mesaj_user, raspuns)
+            finally:
+                _LOCK_AGENT.release()
     return raspuns
 
 
